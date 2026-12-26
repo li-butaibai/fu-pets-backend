@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: fu-pets-backend
+  datasource:
+    url: jdbc:mysql://localhost:3307/fu_pets_backend
+    username: app
+    password: app
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
