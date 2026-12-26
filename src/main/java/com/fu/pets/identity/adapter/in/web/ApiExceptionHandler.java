@@ -1,0 +1,60 @@
+package com.fu.pets.identity.adapter.in.web;
+
+import com.fu.pets.todo.domain.TodoNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Maps exceptions to the unified error envelope and the correct HTTP status.
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
+        String detail = ex.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .reduce((a, b) -> a + "; " + b)
+                .orElse(ApiErrorCode.VALIDATION_FAILED.defaultMessage());
+        return build(ApiErrorCode.VALIDATION_FAILED, detail);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
+        return build(ApiErrorCode.BAD_CREDENTIALS, ApiErrorCode.BAD_CREDENTIALS.defaultMessage());
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDisabled(DisabledException ex) {
+        return build(ApiErrorCode.ACCOUNT_DISABLED, ApiErrorCode.ACCOUNT_DISABLED.defaultMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+        return build(ApiErrorCode.ACCESS_DENIED, ApiErrorCode.ACCESS_DENIED.defaultMessage());
+    }
+
+    @ExceptionHandler(TodoNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotFound(TodoNotFoundException ex) {
+        return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSystem(RuntimeException ex) {
+        log.error("Unhandled exception", ex);
+        return build(ApiErrorCode.SYSTEM_ERROR, ApiErrorCode.SYSTEM_ERROR.defaultMessage());
+    }
+
+    private ResponseEntity<ApiResponse<Void>> build(ApiErrorCode error, String message) {
+        return ResponseEntity.status(error.httpStatus()).body(ApiResponse.error(error.code(), message));
+    }
+}
