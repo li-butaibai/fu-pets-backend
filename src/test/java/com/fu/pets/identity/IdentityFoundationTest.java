@@ -84,7 +84,7 @@ class IdentityFoundationTest {
         assertThat(count("user_account")).isEqualTo(1L);
 
         Long systemRoles = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM role WHERE system = TRUE", Long.class);
+                "SELECT COUNT(*) FROM role WHERE is_system = TRUE", Long.class);
         assertThat(systemRoles).isEqualTo(2L);
 
         String hash = jdbcTemplate.queryForObject(
