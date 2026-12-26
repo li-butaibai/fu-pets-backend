@@ -1,6 +1,9 @@
 package com.fu.pets.identity.adapter.in.web;
 
 import com.fu.pets.identity.domain.InvalidRefreshTokenException;
+import com.fu.pets.identity.domain.PermissionCodeConflictException;
+import com.fu.pets.identity.domain.PermissionInUseException;
+import com.fu.pets.identity.domain.PermissionNotFoundException;
 import com.fu.pets.identity.domain.ProtectedAdminException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.UnauthorizedException;
@@ -67,6 +70,21 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleUserNotFound(UserNotFoundException ex) {
+        return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
+    }
+
+    @ExceptionHandler(PermissionCodeConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePermissionCodeConflict(PermissionCodeConflictException ex) {
+        return build(ApiErrorCode.PERMISSION_CODE_CONFLICT, ApiErrorCode.PERMISSION_CODE_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(PermissionInUseException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePermissionInUse(PermissionInUseException ex) {
+        return build(ApiErrorCode.PERMISSION_IN_USE, ApiErrorCode.PERMISSION_IN_USE.defaultMessage());
+    }
+
+    @ExceptionHandler(PermissionNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePermissionNotFound(PermissionNotFoundException ex) {
         return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
     }
 
