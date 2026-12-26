@@ -1,10 +1,16 @@
 app:
   jwt:
     secret: "fu-pets-dev-hs256-secret-key-please-change-in-prod-0123456789"
+  upload:
+    dir: uploads
 
 spring:
   application:
     name: fu-pets-backend
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
   datasource:
     url: jdbc:mysql://localhost:3307/fu_pets_backend
     username: app

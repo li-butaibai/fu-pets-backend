@@ -9,6 +9,9 @@ public record RegisterCommand(
         String username,
         String password,
         String nickname,
+        String avatar,
+        String phone,
+        String email,
         String provinceCode,
         String cityCode,
         String districtCode) {

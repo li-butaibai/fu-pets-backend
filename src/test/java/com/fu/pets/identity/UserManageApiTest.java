@@ -77,6 +77,8 @@ class UserManageApiTest {
         mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"um_bob\",\"password\":\"abc12345\",\"nickname\":\"鲍勃\","
+                                + "\"avatar\":\"http://a/um_bob.png\",\"phone\":\"" + phone("um_bob")
+                                + "\",\"email\":\"" + email("um_bob") + "\","
                                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
                 .andExpect(status().isOk())
@@ -94,6 +96,8 @@ class UserManageApiTest {
         mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"abc12345\",\"nickname\":\"n\","
+                                + "\"avatar\":\"http://a/admin.png\",\"phone\":\"" + phone("admin")
+                                + "\",\"email\":\"" + email("admin") + "\","
                                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
                 .andExpect(status().isConflict())
@@ -103,6 +107,8 @@ class UserManageApiTest {
         mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"um_bob2\",\"password\":\"abc12345\",\"nickname\":\"n\","
+                                + "\"avatar\":\"http://a/um_bob2.png\",\"phone\":\"" + phone("um_bob2")
+                                + "\",\"email\":\"" + email("um_bob2") + "\","
                                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[99999]}"))
                 .andExpect(status().isBadRequest())
@@ -116,6 +122,8 @@ class UserManageApiTest {
         createUser(token, "um_carol", "卡罗尔");
 
         String changedNamePayload = "{\"username\":\"renamed\",\"nickname\":\"卡罗尔改\","
+                + "\"avatar\":\"http://a/carol.png\",\"phone\":\"" + phone("um_carol")
+                + "\",\"email\":\"" + email("um_carol") + "\","
                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}";
         mockMvc.perform(put("/api/users/" + userId("um_carol")).header("Authorization", "Bearer " + token)
@@ -125,7 +133,7 @@ class UserManageApiTest {
                 .andExpect(jsonPath("$.message").value("用户名创建后不可修改"));
 
         String sameNamePayload = "{\"username\":\"um_carol\",\"nickname\":\"卡罗尔改\","
-                + "\"avatar\":\"http://a/b.png\",\"phone\":\"13800000000\",\"email\":\"carol@example.com\","
+                + "\"avatar\":\"http://a/b.png\",\"phone\":\"13900000099\",\"email\":\"carol@example.com\","
                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}";
         mockMvc.perform(put("/api/users/" + userId("um_carol")).header("Authorization", "Bearer " + token)
@@ -134,7 +142,7 @@ class UserManageApiTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.nickname").value("卡罗尔改"))
                 .andExpect(jsonPath("$.data.avatar").value("http://a/b.png"))
-                .andExpect(jsonPath("$.data.phone").value("13800000000"))
+                .andExpect(jsonPath("$.data.phone").value("13900000099"))
                 .andExpect(jsonPath("$.data.email").value("carol@example.com"));
     }
 
@@ -238,6 +246,8 @@ class UserManageApiTest {
         mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"um_gina\",\"password\":\"abc12345\",\"nickname\":\"吉娜\","
+                                + "\"avatar\":\"http://a/um_gina.png\",\"phone\":\"" + phone("um_gina")
+                                + "\",\"email\":\"" + email("um_gina") + "\","
                                 + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
                                 + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
                 .andExpect(status().isConflict())
@@ -260,7 +270,9 @@ class UserManageApiTest {
         // demote: remove the admin role
         mockMvc.perform(put("/api/users/1").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nickname\":\"管理员\",\"provinceCode\":\"" + P_GUANGDONG
+                        .content("{\"nickname\":\"管理员\",\"avatar\":\"http://a/admin.png\","
+                                + "\"phone\":\"" + phone("admin") + "\",\"email\":\"" + email("admin") + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG
                                 + "\",\"cityCode\":\"" + C_SHENZHEN + "\",\"districtCode\":\"" + D_NANSHAN
                                 + "\",\"roleIds\":[2]}"))
                 .andExpect(status().isConflict())
@@ -294,6 +306,62 @@ class UserManageApiTest {
                 .andExpect(jsonPath("$.code").value(40301));
     }
 
+    // Story 07 / AC6
+    @Test
+    void createValidatesAvatarEmailPhoneFormatAndUniqueness() throws Exception {
+        String token = adminToken();
+        createUser(token, "um_ivan", "伊万");
+
+        // missing avatar -> 40001
+        mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"um_noavatar\",\"password\":\"abc12345\",\"nickname\":\"n\","
+                                + "\"phone\":\"" + phone("um_noavatar") + "\",\"email\":\"" + email("um_noavatar") + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
+                                + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40001));
+
+        // taken email -> 40909
+        mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"um_dupemail\",\"password\":\"abc12345\",\"nickname\":\"n\","
+                                + "\"avatar\":\"http://a/x.png\",\"phone\":\"" + phone("um_dupemail")
+                                + "\",\"email\":\"" + email("um_ivan") + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
+                                + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(40909));
+
+        // taken phone -> 40910
+        mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"um_dupphone\",\"password\":\"abc12345\",\"nickname\":\"n\","
+                                + "\"avatar\":\"http://a/x.png\",\"phone\":\"" + phone("um_ivan")
+                                + "\",\"email\":\"" + email("um_dupphone") + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
+                                + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(40910));
+    }
+
+    // Story 07 / AC6
+    @Test
+    void updateRejectsEmailTakenByAnotherUser() throws Exception {
+        String token = adminToken();
+        createUser(token, "um_jack", "杰克");
+        createUser(token, "um_kate", "凯特");
+
+        mockMvc.perform(put("/api/users/" + userId("um_jack")).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nickname\":\"杰克\",\"avatar\":\"http://a/j.png\","
+                                + "\"phone\":\"" + phone("um_jack") + "\",\"email\":\"" + email("um_kate") + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG + "\",\"cityCode\":\"" + C_SHENZHEN
+                                + "\",\"districtCode\":\"" + D_NANSHAN + "\",\"roleIds\":[2]}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(40909));
+    }
+
     private String adminToken() throws Exception {
         return loginToken("admin", "123456");
     }
@@ -314,7 +382,9 @@ class UserManageApiTest {
         mockMvc.perform(post("/api/users").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"password\":\"abc12345\","
-                                + "\"nickname\":\"" + nickname + "\",\"provinceCode\":\"" + P_GUANGDONG
+                                + "\"nickname\":\"" + nickname + "\",\"avatar\":\"http://a/" + username + ".png\","
+                                + "\"phone\":\"" + phone(username) + "\",\"email\":\"" + email(username) + "\","
+                                + "\"provinceCode\":\"" + P_GUANGDONG
                                 + "\",\"cityCode\":\"" + C_SHENZHEN + "\",\"districtCode\":\"" + D_NANSHAN
                                 + "\",\"roleIds\":[2]}"))
                 .andExpect(status().isOk())
@@ -326,6 +396,14 @@ class UserManageApiTest {
         Long id = jdbcTemplate.queryForObject(
                 "SELECT id FROM user_account WHERE username = ?", Long.class, username);
         return id == null ? -1L : id;
+    }
+
+    private static String email(String username) {
+        return username + "@example.com";
+    }
+
+    private static String phone(String username) {
+        return "13" + String.format("%09d", Math.floorMod(username.hashCode(), 1_000_000_000));
     }
 
     private String body(MvcResult result) throws Exception {

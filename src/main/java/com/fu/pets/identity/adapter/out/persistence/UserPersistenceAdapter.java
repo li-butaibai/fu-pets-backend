@@ -57,6 +57,16 @@ public class UserPersistenceAdapter implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByEmail(String email) {
+        return userJpaRepository.findByEmail(email).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<User> findByPhone(String phone) {
+        return userJpaRepository.findByPhone(phone).map(this::toDomain);
+    }
+
+    @Override
     public UserSearchResult search(String keyword, int page, int size) {
         Pageable pageable = PageRequest.of(page - 1, size);
         Page<UserJpaEntity> result = userJpaRepository.search(keyword == null ? "" : keyword, pageable);

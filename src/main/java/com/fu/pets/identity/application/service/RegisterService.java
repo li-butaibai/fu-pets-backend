@@ -5,6 +5,8 @@ import com.fu.pets.identity.application.port.in.RegisterUseCase;
 import com.fu.pets.identity.application.port.out.RegionRepository;
 import com.fu.pets.identity.application.port.out.RoleRepository;
 import com.fu.pets.identity.application.port.out.UserRepository;
+import com.fu.pets.identity.domain.EmailConflictException;
+import com.fu.pets.identity.domain.PhoneConflictException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.Role;
 import com.fu.pets.identity.domain.User;
@@ -45,6 +47,14 @@ public class RegisterService implements RegisterUseCase {
         if (userRepository.findByUsername(command.username()).isPresent()) {
             throw new UsernameConflictException();
         }
+        requireNotBlank(command.avatar(), "头像不能为空");
+        String email = blankToNull(command.email());
+        if (email != null && userRepository.findByEmail(email).isPresent()) {
+            throw new EmailConflictException();
+        }
+        if (userRepository.findByPhone(command.phone()).isPresent()) {
+            throw new PhoneConflictException();
+        }
         validateRegionsExist(command);
 
         Role userRole = roleRepository.findByCode(PRESET_USER_ROLE_CODE)
@@ -55,6 +65,9 @@ public class RegisterService implements RegisterUseCase {
         user.setUsername(command.username());
         user.setPasswordHash(passwordEncoder.encode(command.password()));
         user.setNickname(command.nickname());
+        user.setAvatar(command.avatar());
+        user.setPhone(command.phone());
+        user.setEmail(email);
         user.setProvinceCode(command.provinceCode());
         user.setCityCode(command.cityCode());
         user.setDistrictCode(command.districtCode());
@@ -63,6 +76,16 @@ public class RegisterService implements RegisterUseCase {
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
         userRepository.save(user);
+    }
+
+    private void requireNotBlank(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new RegistrationValidationException(message);
+        }
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private void validateRegionsExist(RegisterCommand command) {

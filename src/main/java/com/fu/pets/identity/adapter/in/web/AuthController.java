@@ -46,6 +46,9 @@ public class AuthController {
                 request.username(),
                 request.password(),
                 request.nickname(),
+                request.avatar(),
+                request.phone(),
+                request.email(),
                 request.provinceCode(),
                 request.cityCode(),
                 request.districtCode()

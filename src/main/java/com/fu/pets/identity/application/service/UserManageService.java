@@ -11,6 +11,8 @@ import com.fu.pets.identity.application.port.out.RefreshTokenRepository;
 import com.fu.pets.identity.application.port.out.RegionRepository;
 import com.fu.pets.identity.application.port.out.RoleRepository;
 import com.fu.pets.identity.application.port.out.UserRepository;
+import com.fu.pets.identity.domain.EmailConflictException;
+import com.fu.pets.identity.domain.PhoneConflictException;
 import com.fu.pets.identity.domain.ProtectedAdminException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.Role;
@@ -79,6 +81,9 @@ public class UserManageService implements UserManageUseCase {
         if (userRepository.findByUsername(command.username()).isPresent()) {
             throw new UsernameConflictException();
         }
+        requireNotBlank(command.avatar(), "头像不能为空");
+        ensureEmailAvailable(command.email(), null);
+        ensurePhoneAvailable(command.phone(), null);
         validateRegionsExist(command.provinceCode(), command.cityCode(), command.districtCode());
         validateRolesExist(command.roleIds());
 
@@ -89,7 +94,7 @@ public class UserManageService implements UserManageUseCase {
         user.setNickname(command.nickname());
         user.setAvatar(command.avatar());
         user.setPhone(command.phone());
-        user.setEmail(command.email());
+        user.setEmail(blankToNull(command.email()));
         user.setProvinceCode(command.provinceCode());
         user.setCityCode(command.cityCode());
         user.setDistrictCode(command.districtCode());
@@ -109,6 +114,9 @@ public class UserManageService implements UserManageUseCase {
         if (command.username() != null && !command.username().equals(user.getUsername())) {
             throw new UsernameImmutableException();
         }
+        requireNotBlank(command.avatar(), "头像不能为空");
+        ensureEmailAvailable(command.email(), id);
+        ensurePhoneAvailable(command.phone(), id);
         validateRegionsExist(command.provinceCode(), command.cityCode(), command.districtCode());
         validateRolesExist(command.roleIds());
         protectAdminRole(user, command.roleIds());
@@ -116,7 +124,7 @@ public class UserManageService implements UserManageUseCase {
         user.setNickname(command.nickname());
         user.setAvatar(command.avatar());
         user.setPhone(command.phone());
-        user.setEmail(command.email());
+        user.setEmail(blankToNull(command.email()));
         user.setProvinceCode(command.provinceCode());
         user.setCityCode(command.cityCode());
         user.setDistrictCode(command.districtCode());
@@ -212,6 +220,35 @@ public class UserManageService implements UserManageUseCase {
                 || !regionRepository.existsByCode(districtCode)) {
             throw new RegistrationValidationException("省市区无效");
         }
+    }
+
+    private void requireNotBlank(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new RegistrationValidationException(message);
+        }
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
+    private void ensureEmailAvailable(String email, Long excludeUserId) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        userRepository.findByEmail(email).ifPresent(existing -> {
+            if (excludeUserId == null || !excludeUserId.equals(existing.getId())) {
+                throw new EmailConflictException();
+            }
+        });
+    }
+
+    private void ensurePhoneAvailable(String phone, Long excludeUserId) {
+        userRepository.findByPhone(phone).ifPresent(existing -> {
+            if (excludeUserId == null || !excludeUserId.equals(existing.getId())) {
+                throw new PhoneConflictException();
+            }
+        });
     }
 
     private void validateRolesExist(List<Long> roleIds) {

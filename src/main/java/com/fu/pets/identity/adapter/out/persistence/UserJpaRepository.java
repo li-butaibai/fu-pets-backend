@@ -25,6 +25,10 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
 
     Optional<UserJpaEntity> findByUsername(String username);
 
+    Optional<UserJpaEntity> findByEmail(String email);
+
+    Optional<UserJpaEntity> findByPhone(String phone);
+
     @Query(value = "SELECT u.* FROM user_account u WHERE " + SEARCH_WHERE + " ORDER BY u.id",
             countQuery = "SELECT COUNT(*) FROM user_account u WHERE " + SEARCH_WHERE,
             nativeQuery = true)

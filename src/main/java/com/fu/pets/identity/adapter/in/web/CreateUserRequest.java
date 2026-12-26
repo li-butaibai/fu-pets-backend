@@ -17,8 +17,11 @@ public record CreateUserRequest(
         @NotBlank(message = "昵称不能为空")
         @Size(max = 50, message = "昵称过长")
         String nickname,
-        String avatar,
+        @NotBlank(message = "头像不能为空") String avatar,
+        @NotBlank(message = "手机号不能为空")
+        @Pattern(regexp = "^\\d{11}$", message = "手机号须为 11 位数字")
         String phone,
+        @Pattern(regexp = "^$|^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", message = "邮箱格式不正确")
         String email,
         @NotBlank(message = "省不能为空") String provinceCode,
         @NotBlank(message = "市不能为空") String cityCode,

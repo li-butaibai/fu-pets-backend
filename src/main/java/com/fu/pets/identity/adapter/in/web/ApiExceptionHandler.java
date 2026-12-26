@@ -1,10 +1,13 @@
 package com.fu.pets.identity.adapter.in.web;
 
+import com.fu.pets.file.domain.InvalidFileException;
+import com.fu.pets.identity.domain.EmailConflictException;
 import com.fu.pets.identity.domain.InvalidRefreshTokenException;
 import com.fu.pets.identity.domain.PermissionCodeConflictException;
 import com.fu.pets.identity.domain.PermissionInUseException;
 import com.fu.pets.identity.domain.PermissionNotFoundException;
 import com.fu.pets.identity.domain.PresetRoleProtectedException;
+import com.fu.pets.identity.domain.PhoneConflictException;
 import com.fu.pets.identity.domain.ProtectedAdminException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.RoleCodeConflictException;
@@ -24,6 +27,7 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Maps exceptions to the unified error envelope and the correct HTTP status.
@@ -70,6 +74,26 @@ public class ApiExceptionHandler {
     @ExceptionHandler(UsernameImmutableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUsernameImmutable(UsernameImmutableException ex) {
         return build(ApiErrorCode.USERNAME_IMMUTABLE, ApiErrorCode.USERNAME_IMMUTABLE.defaultMessage());
+    }
+
+    @ExceptionHandler(EmailConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEmailConflict(EmailConflictException ex) {
+        return build(ApiErrorCode.EMAIL_CONFLICT, ApiErrorCode.EMAIL_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(PhoneConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePhoneConflict(PhoneConflictException ex) {
+        return build(ApiErrorCode.PHONE_CONFLICT, ApiErrorCode.PHONE_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidFile(InvalidFileException ex) {
+        return build(ApiErrorCode.VALIDATION_FAILED, ex.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return build(ApiErrorCode.VALIDATION_FAILED, "图片大小不能超过 2MB");
     }
 
     @ExceptionHandler(UserNotFoundException.class)
