@@ -23,7 +23,7 @@ public class RoleJpaEntity {
     @Column(nullable = false, length = 50)
     private String name;
 
-    @Column(nullable = false)
+    @Column(name = "`system`", nullable = false)
     private boolean system;
 
     @Column(name = "created_at", nullable = false, updatable = false)

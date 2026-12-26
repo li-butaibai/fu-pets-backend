@@ -8,7 +8,7 @@ INSERT INTO permission (id, code, name) VALUES
 (4, 'item:read', '物品查看'),
 (5, 'pet:read', '宠物查看');
 
-INSERT INTO role (id, code, name, system) VALUES
+INSERT INTO role (id, code, name, `system`) VALUES
 (1, 'admin', '管理员', TRUE),
 (2, 'user', '普通用户', TRUE);
 
