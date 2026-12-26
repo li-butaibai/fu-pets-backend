@@ -4,6 +4,7 @@ import com.fu.pets.identity.application.port.out.RoleRepository;
 import com.fu.pets.identity.domain.Role;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,8 +20,18 @@ public class RolePersistenceAdapter implements RoleRepository {
     }
 
     @Override
+    public Optional<Role> findById(Long id) {
+        return roleJpaRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
     public Optional<Role> findByCode(String code) {
         return roleJpaRepository.findByCode(code).map(this::toDomain);
+    }
+
+    @Override
+    public List<Role> findAll() {
+        return roleJpaRepository.findAll().stream().map(this::toDomain).toList();
     }
 
     private Role toDomain(RoleJpaEntity entity) {

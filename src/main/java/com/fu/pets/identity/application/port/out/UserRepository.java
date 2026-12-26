@@ -1,7 +1,11 @@
 package com.fu.pets.identity.application.port.out;
 
+import com.fu.pets.identity.application.UserSearchResult;
+import com.fu.pets.identity.domain.Role;
 import com.fu.pets.identity.domain.User;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -12,9 +16,24 @@ public interface UserRepository {
 
     User save(User user);
 
+    /**
+     * Persists the user-aggregate fields only; role bindings are left untouched. Used by the
+     * user-management update flow (role bindings are replaced separately).
+     */
+    User update(User user);
+
     Optional<User> findById(Long id);
 
     Optional<User> findByUsername(String username);
+
+    /**
+     * Keyword paginated search over username / nickname / region names / role names / status.
+     */
+    UserSearchResult search(String keyword, int page, int size);
+
+    void replaceUserRoles(Long userId, Set<Long> roleIds);
+
+    Map<Long, List<Role>> findRolesByUserIds(Set<Long> userIds);
 
     Set<Long> findRoleIdsByUserId(Long userId);
 

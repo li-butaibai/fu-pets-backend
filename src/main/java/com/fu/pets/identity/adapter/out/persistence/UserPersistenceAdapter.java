@@ -1,9 +1,18 @@
 package com.fu.pets.identity.adapter.out.persistence;
 
+import com.fu.pets.identity.application.UserSearchResult;
 import com.fu.pets.identity.application.port.out.UserRepository;
+import com.fu.pets.identity.domain.Role;
 import com.fu.pets.identity.domain.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -29,6 +38,11 @@ public class UserPersistenceAdapter implements UserRepository {
     }
 
     @Override
+    public User update(User user) {
+        return toDomain(userJpaRepository.save(toEntity(user)));
+    }
+
+    @Override
     public Optional<User> findById(Long id) {
         return userJpaRepository.findById(id).map(entity -> {
             User user = toDomain(entity);
@@ -40,6 +54,36 @@ public class UserPersistenceAdapter implements UserRepository {
     @Override
     public Optional<User> findByUsername(String username) {
         return userJpaRepository.findByUsername(username).map(this::toDomain);
+    }
+
+    @Override
+    public UserSearchResult search(String keyword, int page, int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        Page<UserJpaEntity> result = userJpaRepository.search(keyword == null ? "" : keyword, pageable);
+        List<User> users = result.getContent().stream().map(this::toDomain).toList();
+        return new UserSearchResult(users, result.getTotalElements());
+    }
+
+    @Override
+    public void replaceUserRoles(Long userId, Set<Long> roleIds) {
+        userJpaRepository.deleteUserRoles(userId);
+        roleIds.forEach(roleId -> userJpaRepository.insertUserRole(userId, roleId));
+    }
+
+    @Override
+    public Map<Long, List<Role>> findRolesByUserIds(Set<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<Role>> result = new HashMap<>();
+        for (UserJpaRepository.UserRoleProjection projection : userJpaRepository.findRolesByUserIds(userIds)) {
+            Role role = new Role();
+            role.setId(projection.getId());
+            role.setCode(projection.getCode());
+            role.setName(projection.getName());
+            result.computeIfAbsent(projection.getUserId(), key -> new ArrayList<>()).add(role);
+        }
+        return result;
     }
 
     @Override

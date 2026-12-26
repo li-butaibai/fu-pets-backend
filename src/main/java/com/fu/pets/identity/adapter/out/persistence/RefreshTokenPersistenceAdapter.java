@@ -4,6 +4,7 @@ import com.fu.pets.identity.application.port.out.RefreshTokenRepository;
 import com.fu.pets.identity.domain.RefreshToken;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -26,6 +27,11 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
     @Override
     public RefreshToken save(RefreshToken token) {
         return toDomain(refreshTokenJpaRepository.save(toEntity(token)));
+    }
+
+    @Override
+    public void revokeAllByUserId(Long userId) {
+        refreshTokenJpaRepository.revokeAllByUserId(userId, LocalDateTime.now());
     }
 
     private RefreshToken toDomain(RefreshTokenJpaEntity entity) {

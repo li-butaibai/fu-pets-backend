@@ -1,9 +1,12 @@
 package com.fu.pets.identity.adapter.in.web;
 
 import com.fu.pets.identity.domain.InvalidRefreshTokenException;
+import com.fu.pets.identity.domain.ProtectedAdminException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.UnauthorizedException;
+import com.fu.pets.identity.domain.UserNotFoundException;
 import com.fu.pets.identity.domain.UsernameConflictException;
+import com.fu.pets.identity.domain.UsernameImmutableException;
 import com.fu.pets.todo.domain.TodoNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +53,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(UsernameConflictException.class)
     public ResponseEntity<ApiResponse<Void>> handleUsernameConflict(UsernameConflictException ex) {
         return build(ApiErrorCode.USERNAME_CONFLICT, ApiErrorCode.USERNAME_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(ProtectedAdminException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProtectedAdmin(ProtectedAdminException ex) {
+        return build(ApiErrorCode.PROTECTED_ADMIN, ApiErrorCode.PROTECTED_ADMIN.defaultMessage());
+    }
+
+    @ExceptionHandler(UsernameImmutableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUsernameImmutable(UsernameImmutableException ex) {
+        return build(ApiErrorCode.USERNAME_IMMUTABLE, ApiErrorCode.USERNAME_IMMUTABLE.defaultMessage());
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUserNotFound(UserNotFoundException ex) {
+        return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
     }
 
     @ExceptionHandler(RegistrationValidationException.class)

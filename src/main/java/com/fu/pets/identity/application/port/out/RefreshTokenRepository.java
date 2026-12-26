@@ -12,4 +12,9 @@ public interface RefreshTokenRepository {
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     RefreshToken save(RefreshToken token);
+
+    /**
+     * Revokes every still-active refresh token of a user (used to kick them out on disable / delete).
+     */
+    void revokeAllByUserId(Long userId);
 }

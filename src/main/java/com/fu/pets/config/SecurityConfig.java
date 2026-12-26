@@ -47,6 +47,8 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
+                        .requestMatchers("/api/users/**").hasAuthority("user:manage")
+                        .requestMatchers(HttpMethod.GET, "/api/roles").hasAuthority("role:manage")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(handling -> handling

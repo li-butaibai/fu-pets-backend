@@ -1,8 +1,8 @@
 package com.fu.pets.identity.domain;
 
 /**
- * A registration field failed a business validation that bean validation cannot express
- * (e.g. an unknown region code). Maps to {@code 40001}.
+ * A business validation failed that bean validation cannot express (e.g. an unknown region code,
+ * an unknown role, an operation on a soft-deleted account). Maps to {@code 40001}.
  */
 public class RegistrationValidationException extends RuntimeException {
 

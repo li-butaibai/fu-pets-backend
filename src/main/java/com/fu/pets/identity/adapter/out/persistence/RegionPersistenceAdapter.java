@@ -5,6 +5,9 @@ import com.fu.pets.identity.domain.Region;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Outbound adapter: adapts the region dictionary port to Spring Data JPA.
@@ -32,6 +35,15 @@ public class RegionPersistenceAdapter implements RegionRepository {
                 .map(parent -> regionJpaRepository.findByParentIdOrderByIdAsc(parent.getId()))
                 .map(this::toDomains)
                 .orElseGet(List::of);
+    }
+
+    @Override
+    public Map<String, String> findNamesByCodes(Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Map.of();
+        }
+        return regionJpaRepository.findByCodeIn(codes).stream()
+                .collect(Collectors.toMap(RegionJpaEntity::getCode, RegionJpaEntity::getName));
     }
 
     private List<Region> toDomains(List<RegionJpaEntity> entities) {
