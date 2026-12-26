@@ -12,7 +12,11 @@ public interface UserRepository {
 
     Optional<User> findById(Long id);
 
+    Optional<User> findByUsername(String username);
+
     Set<Long> findRoleIdsByUserId(Long userId);
+
+    Set<String> findRoleCodesByUserId(Long userId);
 
     Set<String> findPermissionCodesByUserId(Long userId);
 }

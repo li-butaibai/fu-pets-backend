@@ -1,5 +1,7 @@
 package com.fu.pets.identity.adapter.in.web;
 
+import com.fu.pets.identity.domain.InvalidRefreshTokenException;
+import com.fu.pets.identity.domain.UnauthorizedException;
 import com.fu.pets.todo.domain.TodoNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +38,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<ApiResponse<Void>> handleDisabled(DisabledException ex) {
         return build(ApiErrorCode.ACCOUNT_DISABLED, ApiErrorCode.ACCOUNT_DISABLED.defaultMessage());
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
+        return build(ApiErrorCode.INVALID_REFRESH_TOKEN, ApiErrorCode.INVALID_REFRESH_TOKEN.defaultMessage());
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
+        return build(ApiErrorCode.UNAUTHORIZED, ApiErrorCode.UNAUTHORIZED.defaultMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

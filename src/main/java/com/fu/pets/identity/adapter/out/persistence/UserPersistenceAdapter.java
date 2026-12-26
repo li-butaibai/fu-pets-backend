@@ -30,8 +30,18 @@ public class UserPersistenceAdapter implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByUsername(String username) {
+        return userJpaRepository.findByUsername(username).map(this::toDomain);
+    }
+
+    @Override
     public Set<Long> findRoleIdsByUserId(Long userId) {
         return userJpaRepository.findRoleIdsByUserId(userId);
+    }
+
+    @Override
+    public Set<String> findRoleCodesByUserId(Long userId) {
+        return userJpaRepository.findRoleCodesByUserId(userId);
     }
 
     @Override
