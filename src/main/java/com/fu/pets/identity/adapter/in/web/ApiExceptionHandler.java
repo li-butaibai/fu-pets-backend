@@ -4,8 +4,12 @@ import com.fu.pets.identity.domain.InvalidRefreshTokenException;
 import com.fu.pets.identity.domain.PermissionCodeConflictException;
 import com.fu.pets.identity.domain.PermissionInUseException;
 import com.fu.pets.identity.domain.PermissionNotFoundException;
+import com.fu.pets.identity.domain.PresetRoleProtectedException;
 import com.fu.pets.identity.domain.ProtectedAdminException;
 import com.fu.pets.identity.domain.RegistrationValidationException;
+import com.fu.pets.identity.domain.RoleCodeConflictException;
+import com.fu.pets.identity.domain.RoleInUseException;
+import com.fu.pets.identity.domain.RoleNotFoundException;
 import com.fu.pets.identity.domain.UnauthorizedException;
 import com.fu.pets.identity.domain.UserNotFoundException;
 import com.fu.pets.identity.domain.UsernameConflictException;
@@ -85,6 +89,26 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(PermissionNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handlePermissionNotFound(PermissionNotFoundException ex) {
+        return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
+    }
+
+    @ExceptionHandler(RoleCodeConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRoleCodeConflict(RoleCodeConflictException ex) {
+        return build(ApiErrorCode.ROLE_CODE_CONFLICT, ApiErrorCode.ROLE_CODE_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(RoleInUseException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRoleInUse(RoleInUseException ex) {
+        return build(ApiErrorCode.ROLE_IN_USE, ApiErrorCode.ROLE_IN_USE.defaultMessage());
+    }
+
+    @ExceptionHandler(PresetRoleProtectedException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePresetRoleProtected(PresetRoleProtectedException ex) {
+        return build(ApiErrorCode.PRESET_ROLE_PROTECTED, ApiErrorCode.PRESET_ROLE_PROTECTED.defaultMessage());
+    }
+
+    @ExceptionHandler(RoleNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRoleNotFound(RoleNotFoundException ex) {
         return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
     }
 
