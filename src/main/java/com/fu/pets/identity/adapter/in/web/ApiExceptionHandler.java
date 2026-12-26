@@ -1,7 +1,9 @@
 package com.fu.pets.identity.adapter.in.web;
 
 import com.fu.pets.identity.domain.InvalidRefreshTokenException;
+import com.fu.pets.identity.domain.RegistrationValidationException;
 import com.fu.pets.identity.domain.UnauthorizedException;
+import com.fu.pets.identity.domain.UsernameConflictException;
 import com.fu.pets.todo.domain.TodoNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<ApiResponse<Void>> handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
         return build(ApiErrorCode.INVALID_REFRESH_TOKEN, ApiErrorCode.INVALID_REFRESH_TOKEN.defaultMessage());
+    }
+
+    @ExceptionHandler(UsernameConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUsernameConflict(UsernameConflictException ex) {
+        return build(ApiErrorCode.USERNAME_CONFLICT, ApiErrorCode.USERNAME_CONFLICT.defaultMessage());
+    }
+
+    @ExceptionHandler(RegistrationValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRegistrationValidation(RegistrationValidationException ex) {
+        return build(ApiErrorCode.VALIDATION_FAILED, ex.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)

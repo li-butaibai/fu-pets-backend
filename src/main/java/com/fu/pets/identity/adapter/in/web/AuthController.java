@@ -1,8 +1,10 @@
 package com.fu.pets.identity.adapter.in.web;
 
+import com.fu.pets.identity.application.RegisterCommand;
 import com.fu.pets.identity.application.TokenPair;
 import com.fu.pets.identity.application.UserProfile;
 import com.fu.pets.identity.application.port.in.AuthUseCase;
+import com.fu.pets.identity.application.port.in.RegisterUseCase;
 import com.fu.pets.identity.application.port.in.UserProfileQuery;
 import com.fu.pets.identity.domain.UnauthorizedException;
 import jakarta.validation.Valid;
@@ -15,24 +17,40 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * REST adapter for the authentication endpoints. Login / refresh are public; profile / logout
- * require a valid access token (enforced by the security filter chain).
+ * REST adapter for the authentication endpoints. Login / refresh / register are public; profile /
+ * logout require a valid access token (enforced by the security filter chain).
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthUseCase authUseCase;
+    private final RegisterUseCase registerUseCase;
     private final UserProfileQuery userProfileQuery;
 
-    public AuthController(AuthUseCase authUseCase, UserProfileQuery userProfileQuery) {
+    public AuthController(AuthUseCase authUseCase, RegisterUseCase registerUseCase,
+                          UserProfileQuery userProfileQuery) {
         this.authUseCase = authUseCase;
+        this.registerUseCase = registerUseCase;
         this.userProfileQuery = userProfileQuery;
     }
 
     @PostMapping("/login")
     public TokenPair login(@Valid @RequestBody LoginRequest request) {
         return authUseCase.login(request.username(), request.password());
+    }
+
+    @PostMapping("/register")
+    public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest request) {
+        registerUseCase.register(new RegisterCommand(
+                request.username(),
+                request.password(),
+                request.nickname(),
+                request.provinceCode(),
+                request.cityCode(),
+                request.districtCode()
+        ));
+        return ApiResponse.ok(null);
     }
 
     @PostMapping("/refresh")

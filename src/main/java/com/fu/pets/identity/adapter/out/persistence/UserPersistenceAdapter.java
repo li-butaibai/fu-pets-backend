@@ -21,6 +21,14 @@ public class UserPersistenceAdapter implements UserRepository {
     }
 
     @Override
+    public User save(User user) {
+        UserJpaEntity saved = userJpaRepository.save(toEntity(user));
+        user.getRoleIds().forEach(roleId -> userJpaRepository.insertUserRole(saved.getId(), roleId));
+        user.setId(saved.getId());
+        return user;
+    }
+
+    @Override
     public Optional<User> findById(Long id) {
         return userJpaRepository.findById(id).map(entity -> {
             User user = toDomain(entity);
@@ -65,5 +73,23 @@ public class UserPersistenceAdapter implements UserRepository {
         user.setCreatedAt(entity.getCreatedAt());
         user.setUpdatedAt(entity.getUpdatedAt());
         return user;
+    }
+
+    private UserJpaEntity toEntity(User user) {
+        UserJpaEntity entity = new UserJpaEntity();
+        entity.setId(user.getId());
+        entity.setUsername(user.getUsername());
+        entity.setPasswordHash(user.getPasswordHash());
+        entity.setNickname(user.getNickname());
+        entity.setAvatar(user.getAvatar());
+        entity.setPhone(user.getPhone());
+        entity.setEmail(user.getEmail());
+        entity.setProvinceCode(user.getProvinceCode());
+        entity.setCityCode(user.getCityCode());
+        entity.setDistrictCode(user.getDistrictCode());
+        entity.setStatus(user.getStatus());
+        entity.setCreatedAt(user.getCreatedAt());
+        entity.setUpdatedAt(user.getUpdatedAt());
+        return entity;
     }
 }
