@@ -1,9 +1,15 @@
+app:
+  jwt:
+    secret: "fu-pets-dev-hs256-secret-key-please-change-in-prod-0123456789"
+  upload:
+    dir: ${java.io.tmpdir}/fu-pets-test-uploads
+
 spring:
   docker:
     compose:
       enabled: false
   datasource:
-    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
