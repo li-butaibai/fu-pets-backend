@@ -6,6 +6,7 @@ import com.fu.pets.identity.domain.User;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.pet.application.PetView;
+import com.fu.pets.social.pet.application.port.in.PetModeration;
 import com.fu.pets.social.pet.application.port.in.PetQuery;
 import com.fu.pets.social.pet.application.port.in.PetUseCase;
 import com.fu.pets.social.pet.application.port.out.PetRepository;
@@ -30,7 +31,7 @@ import java.util.StringJoiner;
  * guard are enforced here; the city coordinate falls back to the owner's region when not overridden.
  */
 @Service
-public class PetService implements PetUseCase, PetQuery {
+public class PetService implements PetUseCase, PetQuery, PetModeration {
 
     private final PetRepository petRepository;
     private final UserRepository userRepository;
@@ -107,6 +108,16 @@ public class PetService implements PetUseCase, PetQuery {
         return petRepository.findBySpeciesAndStatus(parsed, PetStatus.NORMAL).stream()
                 .map(Pet::getId)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void takeOffline(Long petId) {
+        Pet pet = petRepository.findById(petId)
+                .filter(p -> !p.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        pet.markOffline();
+        petRepository.update(pet);
     }
 
     private Species parseSpecies(String raw) {

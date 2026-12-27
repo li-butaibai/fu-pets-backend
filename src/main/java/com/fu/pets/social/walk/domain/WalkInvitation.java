@@ -196,6 +196,12 @@ public class WalkInvitation {
         messages.add(WalkMessage.create(this.id, petId, content));
     }
 
+    /** Moderation takes the walk OFFLINE (outside the 7-state lifecycle). */
+    public void markOffline() {
+        this.status = WalkStatus.OFFLINE;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public boolean isParticipant(Long petId) {
         if (petId.equals(initiatorPetId)) {
             return true;

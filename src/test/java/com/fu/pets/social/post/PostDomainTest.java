@@ -146,6 +146,15 @@ class PostDomainTest {
         assertThat(post.isDeleted()).isTrue();
     }
 
+    // S10 / 举报下架 — moderation sets OFFLINE without deleting
+    @Test
+    void markOfflineSetsOfflineStatus() {
+        Post post = Post.create(AUTHOR_PET_ID, "x", null, null);
+        post.markOffline();
+        assertThat(post.getStatus()).isEqualTo(PostStatus.OFFLINE);
+        assertThat(post.isDeleted()).isFalse();
+    }
+
     private void assertErrorCode(SocialErrorCode expected, Runnable action) {
         SocialException ex = catchThrowableOfType(action::run, SocialException.class);
         assertThat(ex).as("throws SocialException").isNotNull();

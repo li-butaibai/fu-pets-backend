@@ -66,6 +66,11 @@ public class Pet {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void markOffline() {
+        this.status = PetStatus.OFFLINE;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public boolean isDeleted() {
         return status == PetStatus.DELETED;
     }

@@ -9,6 +9,7 @@ import com.fu.pets.social.pet.application.port.in.PetQuery;
 import com.fu.pets.social.post.application.CommentView;
 import com.fu.pets.social.post.application.LikeView;
 import com.fu.pets.social.post.application.PostView;
+import com.fu.pets.social.post.application.port.in.PostModeration;
 import com.fu.pets.social.post.application.port.in.PostQuery;
 import com.fu.pets.social.post.application.port.in.PostUseCase;
 import com.fu.pets.social.post.application.port.out.CommentRepository;
@@ -28,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -37,7 +39,7 @@ import java.util.stream.Collectors;
  * from blocked parties, and the decoupled notification writer notifies the post author's owner.
  */
 @Service
-public class PostService implements PostUseCase, PostQuery {
+public class PostService implements PostUseCase, PostQuery, PostModeration {
 
     private static final String REF_TYPE_POST = "POST";
 
@@ -73,7 +75,7 @@ public class PostService implements PostUseCase, PostQuery {
     @Override
     @Transactional(readOnly = true)
     public PostView getPost(Long postId) {
-        return toView(requirePost(postId));
+        return toView(requireVisiblePost(postId));
     }
 
     @Override
@@ -112,6 +114,24 @@ public class PostService implements PostUseCase, PostQuery {
             return List.of();
         }
         return postRepository.findAuthorPetIdsByIdIn(interactedPostIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Long> findOwnerAccountId(Long postId) {
+        return postRepository.findById(postId)
+                .filter(post -> !post.isDeleted())
+                .flatMap(post -> petQuery.findOwnerId(post.getAuthorPetId()));
+    }
+
+    @Override
+    @Transactional
+    public void takeOffline(Long postId) {
+        Post post = postRepository.findById(postId)
+                .filter(p -> !p.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        post.markOffline();
+        postRepository.update(post);
     }
 
     @Override
@@ -197,6 +217,12 @@ public class PostService implements PostUseCase, PostQuery {
     private Post requirePost(Long postId) {
         return postRepository.findById(postId)
                 .filter(post -> !post.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    private Post requireVisiblePost(Long postId) {
+        return postRepository.findById(postId)
+                .filter(post -> !post.isDeleted() && post.getStatus() != PostStatus.OFFLINE)
                 .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
     }
 

@@ -98,6 +98,15 @@ class PetDomainTest {
         assertThat(pet.isDeleted()).isTrue();
     }
 
+    // S10 / 举报下架 — moderation sets OFFLINE without deleting
+    @Test
+    void markOfflineSetsOfflineStatus() {
+        Pet pet = Pet.create(OWNER_ID, validDraft());
+        pet.markOffline();
+        assertThat(pet.getStatus()).isEqualTo(PetStatus.OFFLINE);
+        assertThat(pet.isDeleted()).isFalse();
+    }
+
     private void assertErrorCode(SocialErrorCode expected, Runnable action) {
         SocialException ex = catchThrowableOfType(action::run, SocialException.class);
         assertThat(ex).as("throws SocialException").isNotNull();

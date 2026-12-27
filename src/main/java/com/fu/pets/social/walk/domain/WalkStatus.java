@@ -11,5 +11,6 @@ public enum WalkStatus {
     FULFILLED,
     NO_SHOW,
     CANCELLED,
-    EXPIRED
+    EXPIRED,
+    OFFLINE
 }

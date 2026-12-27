@@ -67,6 +67,11 @@ public class Post {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void markOffline() {
+        this.status = PostStatus.OFFLINE;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public boolean isDeleted() {
         return status == PostStatus.DELETED;
     }

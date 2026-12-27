@@ -12,6 +12,7 @@ import com.fu.pets.social.walk.application.CreateWalkCommand;
 import com.fu.pets.social.walk.application.WalkMessageView;
 import com.fu.pets.social.walk.application.WalkSignupView;
 import com.fu.pets.social.walk.application.WalkView;
+import com.fu.pets.social.walk.application.port.in.WalkModeration;
 import com.fu.pets.social.walk.application.port.in.WalkUseCase;
 import com.fu.pets.social.walk.application.port.out.WalkRepository;
 import com.fu.pets.social.walk.domain.WalkCheckin;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -36,7 +38,7 @@ import java.util.Set;
  * withdraw.
  */
 @Service
-public class WalkService implements WalkUseCase {
+public class WalkService implements WalkUseCase, WalkModeration {
 
     private static final String REF_TYPE_WALK = "WALK";
 
@@ -78,13 +80,16 @@ public class WalkService implements WalkUseCase {
     @Override
     @Transactional(readOnly = true)
     public List<WalkView> listWalks() {
-        return walkRepository.findAll().stream().map(this::toSummary).toList();
+        return walkRepository.findAll().stream()
+                .filter(walk -> walk.getStatus() != WalkStatus.OFFLINE)
+                .map(this::toSummary)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public WalkView getWalk(Long walkId) {
-        return toDetail(requireWalk(walkId));
+        return toDetail(requireVisibleWalk(walkId));
     }
 
     @Override
@@ -183,6 +188,21 @@ public class WalkService implements WalkUseCase {
         return changed;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Long> findOwnerAccountId(Long walkId) {
+        return walkRepository.findById(walkId)
+                .flatMap(walk -> petQuery.findOwnerId(walk.getInitiatorPetId()));
+    }
+
+    @Override
+    @Transactional
+    public void takeOffline(Long walkId) {
+        WalkInvitation walk = requireWalk(walkId);
+        walk.markOffline();
+        walkRepository.update(walk);
+    }
+
     private void notifyActiveSignupOwners(WalkInvitation walk) {
         Set<Long> ownerIds = new LinkedHashSet<>();
         for (WalkSignup signup : walk.getSignups()) {
@@ -198,6 +218,14 @@ public class WalkService implements WalkUseCase {
     private WalkInvitation requireWalk(Long walkId) {
         return walkRepository.findById(walkId)
                 .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    private WalkInvitation requireVisibleWalk(Long walkId) {
+        WalkInvitation walk = requireWalk(walkId);
+        if (walk.getStatus() == WalkStatus.OFFLINE) {
+            throw new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return walk;
     }
 
     private WalkSignup requireSignup(WalkInvitation walk, Long signupId) {

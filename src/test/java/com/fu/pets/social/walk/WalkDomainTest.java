@@ -186,6 +186,15 @@ class WalkDomainTest {
         assertThat(success.expireIfTimedOut(BASE.plusDays(1))).isFalse();
     }
 
+    // S10 / 举报下架 — moderation sets OFFLINE (an 8th state outside the 7-state lifecycle)
+    @Test
+    void markOfflineSetsOfflineStatus() {
+        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        walk.markOffline();
+
+        assertThat(walk.getStatus()).isEqualTo(WalkStatus.OFFLINE);
+    }
+
     private WalkInvitation walkWithOneSignup() {
         WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
         walk.signup(DOG_A);
