@@ -5,6 +5,7 @@ import com.fu.pets.identity.application.port.out.UserRepository;
 import com.fu.pets.identity.domain.User;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
+import com.fu.pets.social.pet.application.PetAdminView;
 import com.fu.pets.social.pet.application.PetView;
 import com.fu.pets.social.pet.application.port.in.PetModeration;
 import com.fu.pets.social.pet.application.port.in.PetQuery;
@@ -108,6 +109,76 @@ public class PetService implements PetUseCase, PetQuery, PetModeration {
         return petRepository.findBySpeciesAndStatus(parsed, PetStatus.NORMAL).stream()
                 .map(Pet::getId)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PetAdminView> listAdminPets(String ownerKeyword, String region, String species, String breed) {
+        Species speciesFilter = species == null ? null : parseSpecies(species);
+        List<Pet> candidates = ownerKeyword == null || ownerKeyword.isBlank()
+                ? petRepository.findAll()
+                : petsOfOwnerKeyword(ownerKeyword);
+        return candidates.stream()
+                .filter(pet -> !pet.isDeleted())
+                .filter(pet -> speciesFilter == null || pet.getSpecies() == speciesFilter)
+                .filter(pet -> containsIgnoreCase(pet.getBreed(), breed))
+                .filter(pet -> containsIgnoreCase(resolveCity(pet), region))
+                .map(this::toAdminView)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findPetIdsByOwnerKeyword(String keyword) {
+        return petsOfOwnerKeyword(keyword).stream().map(Pet::getId).toList();
+    }
+
+    private List<Pet> petsOfOwnerKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+        String trimmed = keyword.trim();
+        return userRepository.findByUsername(trimmed)
+                .or(() -> userRepository.findByPhone(trimmed))
+                .map(user -> petRepository.findByOwnerId(user.getId()))
+                .orElseGet(List::of);
+    }
+
+    private PetAdminView toAdminView(Pet pet) {
+        User owner = userRepository.findById(pet.getOwnerId()).orElse(null);
+        return new PetAdminView(
+                pet.getId(),
+                pet.getSpecies().name(),
+                pet.getNickname(),
+                pet.getAvatarUrl(),
+                pet.getBreed(),
+                pet.getAgeValue(),
+                pet.getAgeUnit() == null ? null : pet.getAgeUnit().name(),
+                pet.getGender() == null ? null : pet.getGender().name(),
+                pet.getAlbum(),
+                pet.getHobbies(),
+                pet.getIntro(),
+                pet.getNeuterVaccine(),
+                pet.getWeight(),
+                pet.getAdoption(),
+                resolveCity(pet),
+                pet.isFollowRequiresApproval(),
+                pet.getStatus().name(),
+                pet.getOwnerId(),
+                owner == null ? null : owner.getUsername(),
+                owner == null ? null : owner.getPhone(),
+                pet.getCreatedAt(),
+                pet.getUpdatedAt());
+    }
+
+    private boolean containsIgnoreCase(String value, String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return true;
+        }
+        if (value == null) {
+            return false;
+        }
+        return value.toLowerCase(Locale.ROOT).contains(keyword.trim().toLowerCase(Locale.ROOT));
     }
 
     @Override

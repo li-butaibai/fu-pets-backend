@@ -11,4 +11,8 @@ public interface WalkJpaRepository extends JpaRepository<WalkJpaEntity, Long> {
     List<WalkJpaEntity> findAllByOrderByDateTimeAsc();
 
     List<WalkJpaEntity> findByStatusIn(Collection<WalkStatus> statuses);
+
+    List<WalkJpaEntity> findByInitiatorPetIdIn(Collection<Long> petIds);
+
+    List<WalkJpaEntity> findByIdIn(Collection<Long> ids);
 }

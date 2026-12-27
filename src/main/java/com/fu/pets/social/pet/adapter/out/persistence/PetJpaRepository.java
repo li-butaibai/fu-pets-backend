@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface PetJpaRepository extends JpaRepository<PetJpaEntity, Long> {
 
+    List<PetJpaEntity> findAllByOrderByIdAsc();
+
     List<PetJpaEntity> findByOwnerIdOrderByIdAsc(Long ownerId);
 
     List<PetJpaEntity> findBySpeciesAndStatus(Species species, PetStatus status);

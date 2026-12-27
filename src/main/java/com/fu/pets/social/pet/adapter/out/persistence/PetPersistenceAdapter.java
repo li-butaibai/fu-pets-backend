@@ -40,6 +40,11 @@ public class PetPersistenceAdapter implements PetRepository {
     }
 
     @Override
+    public List<Pet> findAll() {
+        return petJpaRepository.findAllByOrderByIdAsc().stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public List<Pet> findByOwnerId(Long ownerId) {
         return petJpaRepository.findByOwnerIdOrderByIdAsc(ownerId).stream().map(this::toDomain).toList();
     }

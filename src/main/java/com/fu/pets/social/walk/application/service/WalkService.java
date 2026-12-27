@@ -11,8 +11,10 @@ import com.fu.pets.social.pet.application.port.in.PetUseCase;
 import com.fu.pets.social.walk.application.CreateWalkCommand;
 import com.fu.pets.social.walk.application.WalkMessageView;
 import com.fu.pets.social.walk.application.WalkSignupView;
+import com.fu.pets.social.walk.application.WalkAdminView;
 import com.fu.pets.social.walk.application.WalkView;
 import com.fu.pets.social.walk.application.port.in.WalkModeration;
+import com.fu.pets.social.walk.application.port.in.WalkQuery;
 import com.fu.pets.social.walk.application.port.in.WalkUseCase;
 import com.fu.pets.social.walk.application.port.out.WalkRepository;
 import com.fu.pets.social.walk.domain.WalkCheckin;
@@ -24,9 +26,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,7 +44,7 @@ import java.util.Set;
  * withdraw.
  */
 @Service
-public class WalkService implements WalkUseCase, WalkModeration {
+public class WalkService implements WalkUseCase, WalkModeration, WalkQuery {
 
     private static final String REF_TYPE_WALK = "WALK";
 
@@ -201,6 +207,74 @@ public class WalkService implements WalkUseCase, WalkModeration {
         WalkInvitation walk = requireWalk(walkId);
         walk.markOffline();
         walkRepository.update(walk);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WalkAdminView> listAdminWalks(String keyword, String region, String initiatorKeyword,
+                                              LocalDateTime from, LocalDateTime to, String statusRaw) {
+        WalkStatus statusFilter = parseWalkStatus(statusRaw);
+        List<WalkInvitation> candidates;
+        if (keyword != null && !keyword.isBlank()) {
+            List<Long> petIds = petQuery.findPetIdsByOwnerKeyword(keyword);
+            if (petIds.isEmpty()) {
+                return List.of();
+            }
+            Map<Long, WalkInvitation> byId = new LinkedHashMap<>();
+            walkRepository.findByInitiatorPetIdIn(petIds).forEach(w -> byId.putIfAbsent(w.getId(), w));
+            walkRepository.findBySignupPetIdIn(petIds).forEach(w -> byId.putIfAbsent(w.getId(), w));
+            candidates = new ArrayList<>(byId.values());
+        } else {
+            candidates = walkRepository.findAll();
+        }
+        Set<Long> initiatorPetIds = initiatorKeyword == null || initiatorKeyword.isBlank()
+                ? Set.of()
+                : new LinkedHashSet<>(petQuery.findPetIdsByOwnerKeyword(initiatorKeyword));
+        return candidates.stream()
+                .filter(w -> initiatorPetIds.isEmpty() || initiatorPetIds.contains(w.getInitiatorPetId()))
+                .filter(w -> statusFilter == null || w.getStatus() == statusFilter)
+                .filter(w -> matchesRegion(w.getCity(), w.getDistrict(), region))
+                .filter(w -> (from == null || !w.getDateTime().isBefore(from))
+                        && (to == null || !w.getDateTime().isAfter(to)))
+                .map(this::toAdminView)
+                .toList();
+    }
+
+    private WalkStatus parseWalkStatus(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return WalkStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new SocialException(SocialErrorCode.BAD_REQUEST);
+        }
+    }
+
+    private boolean matchesRegion(String city, String district, String region) {
+        if (region == null || region.isBlank()) {
+            return true;
+        }
+        String needle = region.trim().toLowerCase(Locale.ROOT);
+        return (city != null && city.toLowerCase(Locale.ROOT).contains(needle))
+                || (district != null && district.toLowerCase(Locale.ROOT).contains(needle));
+    }
+
+    private WalkAdminView toAdminView(WalkInvitation walk) {
+        Long ownerId = petQuery.findOwnerId(walk.getInitiatorPetId()).orElse(null);
+        return new WalkAdminView(
+                walk.getId(),
+                walk.getInitiatorPetId(),
+                ownerId,
+                walk.getDateTime(),
+                walk.getCity(),
+                walk.getDistrict(),
+                walk.getLocation(),
+                walk.getNote(),
+                walk.getMaxPets(),
+                walk.getStatus().name(),
+                walk.getCreatedAt(),
+                walk.getUpdatedAt());
     }
 
     private void notifyActiveSignupOwners(WalkInvitation walk) {

@@ -19,6 +19,11 @@ public interface PetRepository {
     Optional<Pet> findById(Long id);
 
     /**
+     * All pets, including soft-deleted ones (callers filter as needed).
+     */
+    List<Pet> findAll();
+
+    /**
      * All pets owned by the given owner, including soft-deleted ones (callers filter as needed).
      */
     List<Pet> findByOwnerId(Long ownerId);

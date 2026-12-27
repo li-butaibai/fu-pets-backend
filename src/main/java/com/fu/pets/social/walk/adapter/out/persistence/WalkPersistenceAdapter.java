@@ -5,12 +5,15 @@ import com.fu.pets.social.walk.domain.WalkCheckin;
 import com.fu.pets.social.walk.domain.WalkInvitation;
 import com.fu.pets.social.walk.domain.WalkMessage;
 import com.fu.pets.social.walk.domain.WalkSignup;
+import com.fu.pets.social.walk.domain.WalkSignupStatus;
 import com.fu.pets.social.walk.domain.WalkStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Outbound adapter: adapts the walk aggregate port to Spring Data JPA. {@link #findById} hydrates
@@ -71,6 +74,33 @@ public class WalkPersistenceAdapter implements WalkRepository {
     @Override
     public List<WalkInvitation> findByStatusIn(Collection<WalkStatus> statuses) {
         return invitationRepository.findByStatusIn(statuses).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<WalkInvitation> findByInitiatorPetIdIn(Collection<Long> petIds) {
+        if (petIds == null || petIds.isEmpty()) {
+            return List.of();
+        }
+        return invitationRepository.findByInitiatorPetIdIn(petIds).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<WalkInvitation> findBySignupPetIdIn(Collection<Long> petIds) {
+        if (petIds == null || petIds.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> invitationIds = signupRepository.findByPetIdInAndStatusIn(petIds,
+                        Set.of(WalkSignupStatus.SIGNED, WalkSignupStatus.CONFIRMED)).stream()
+                .map(WalkSignupJpaEntity::getInvitationId)
+                .collect(Collectors.toSet());
+        if (invitationIds.isEmpty()) {
+            return List.of();
+        }
+        return invitationRepository.findByIdIn(invitationIds).stream()
                 .map(this::toDomain)
                 .toList();
     }

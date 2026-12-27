@@ -23,4 +23,8 @@ public interface WalkRepository {
     List<WalkInvitation> findAll();
 
     List<WalkInvitation> findByStatusIn(Collection<WalkStatus> statuses);
+
+    List<WalkInvitation> findByInitiatorPetIdIn(Collection<Long> petIds);
+
+    List<WalkInvitation> findBySignupPetIdIn(Collection<Long> petIds);
 }
