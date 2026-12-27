@@ -1,0 +1,174 @@
+package com.fu.pets.social.pet.application.service;
+
+import com.fu.pets.identity.application.port.out.RegionRepository;
+import com.fu.pets.identity.application.port.out.UserRepository;
+import com.fu.pets.identity.domain.User;
+import com.fu.pets.social.common.SocialErrorCode;
+import com.fu.pets.social.common.SocialException;
+import com.fu.pets.social.pet.application.PetView;
+import com.fu.pets.social.pet.application.port.in.PetUseCase;
+import com.fu.pets.social.pet.application.port.out.PetRepository;
+import com.fu.pets.social.pet.domain.Pet;
+import com.fu.pets.social.pet.domain.PetDraft;
+import com.fu.pets.social.pet.domain.PetStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.StringJoiner;
+
+/**
+ * Pet profile flows: create, list, view, edit, delete and switch. Ownership and the current-pet
+ * guard are enforced here; the city coordinate falls back to the owner's region when not overridden.
+ */
+@Service
+public class PetService implements PetUseCase {
+
+    private final PetRepository petRepository;
+    private final UserRepository userRepository;
+    private final RegionRepository regionRepository;
+
+    public PetService(PetRepository petRepository, UserRepository userRepository,
+                      RegionRepository regionRepository) {
+        this.petRepository = petRepository;
+        this.userRepository = userRepository;
+        this.regionRepository = regionRepository;
+    }
+
+    @Override
+    @Transactional
+    public PetView createPet(Long ownerId, PetDraft draft) {
+        Pet pet = Pet.create(ownerId, draft);
+        return toView(petRepository.save(pet), ownerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PetView> listMyPets(Long ownerId) {
+        return petRepository.findByOwnerId(ownerId).stream()
+                .filter(pet -> !pet.isDeleted())
+                .map(pet -> toView(pet, ownerId))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PetView getPet(Long petId, Long viewerId) {
+        Pet pet = requireVisible(petId, viewerId);
+        return toView(pet, viewerId);
+    }
+
+    @Override
+    @Transactional
+    public PetView updatePet(Long ownerId, Long petId, PetDraft draft) {
+        Pet pet = requireOwned(petId, ownerId);
+        pet.edit(draft);
+        return toView(petRepository.update(pet), ownerId);
+    }
+
+    @Override
+    @Transactional
+    public void deletePet(Long ownerId, Long petId, boolean current) {
+        Pet pet = requireOwned(petId, ownerId);
+        if (current) {
+            throw new SocialException(SocialErrorCode.CURRENT_PET_IN_USE);
+        }
+        pet.markDeleted();
+        petRepository.update(pet);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PetView switchPet(Long ownerId, Long petId) {
+        Pet pet = requireOwned(petId, ownerId);
+        return toView(pet, ownerId);
+    }
+
+    private Pet requireOwned(Long petId, Long ownerId) {
+        Pet pet = petRepository.findById(petId)
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (pet.isDeleted()) {
+            throw new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (!pet.isOwnedBy(ownerId)) {
+            throw new SocialException(SocialErrorCode.FORBIDDEN);
+        }
+        return pet;
+    }
+
+    private Pet requireVisible(Long petId, Long viewerId) {
+        Pet pet = petRepository.findById(petId)
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (pet.isDeleted()) {
+            throw new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (pet.getStatus() == PetStatus.OFFLINE && !pet.isOwnedBy(viewerId)) {
+            throw new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return pet;
+    }
+
+    private PetView toView(Pet pet, Long viewerId) {
+        boolean owner = pet.isOwnedBy(viewerId);
+        return new PetView(
+                pet.getId(),
+                pet.getSpecies().name(),
+                pet.getNickname(),
+                pet.getAvatarUrl(),
+                pet.getBreed(),
+                pet.getAgeValue(),
+                pet.getAgeUnit() == null ? null : pet.getAgeUnit().name(),
+                pet.getGender() == null ? null : pet.getGender().name(),
+                pet.getAlbum(),
+                pet.getHobbies(),
+                pet.getIntro(),
+                owner ? pet.getNeuterVaccine() : null,
+                owner ? pet.getWeight() : null,
+                owner ? pet.getAdoption() : null,
+                resolveCity(pet),
+                pet.isFollowRequiresApproval(),
+                pet.getStatus().name(),
+                pet.getCreatedAt(),
+                pet.getUpdatedAt());
+    }
+
+    private String resolveCity(Pet pet) {
+        if (pet.getCity() != null && !pet.getCity().isBlank()) {
+            return pet.getCity();
+        }
+        User owner = userRepository.findById(pet.getOwnerId()).orElse(null);
+        if (owner == null) {
+            return null;
+        }
+        return joinRegionNames(owner.getProvinceCode(), owner.getCityCode(), owner.getDistrictCode());
+    }
+
+    private String joinRegionNames(String provinceCode, String cityCode, String districtCode) {
+        List<String> codes = new ArrayList<>(3);
+        addIfNotBlank(codes, provinceCode);
+        addIfNotBlank(codes, cityCode);
+        addIfNotBlank(codes, districtCode);
+        if (codes.isEmpty()) {
+            return null;
+        }
+        Map<String, String> names = regionRepository.findNamesByCodes(new HashSet<>(codes));
+        StringJoiner joiner = new StringJoiner(" ");
+        for (String code : codes) {
+            String name = names.get(code);
+            if (name != null) {
+                joiner.add(name);
+            }
+        }
+        return joiner.length() == 0 ? null : joiner.toString();
+    }
+
+    private void addIfNotBlank(List<String> codes, String code) {
+        if (code != null && !code.isBlank()) {
+            codes.add(code);
+        }
+    }
+}

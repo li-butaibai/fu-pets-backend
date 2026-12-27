@@ -1,0 +1,69 @@
+package com.fu.pets.social.pet.adapter.in.web;
+
+import com.fu.pets.identity.adapter.in.web.ApiResponse;
+import com.fu.pets.social.pet.application.port.in.PetUseCase;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * REST adapter for pet profile management. All endpoints require a valid access token; ownership
+ * and the current-pet guard are enforced by the application layer.
+ */
+@RestController
+@RequestMapping("/api/pets")
+public class PetController {
+
+    private final PetUseCase petUseCase;
+
+    public PetController(PetUseCase petUseCase) {
+        this.petUseCase = petUseCase;
+    }
+
+    @PostMapping
+    public PetResponse create(@RequestBody PetRequest request) {
+        return PetResponse.from(petUseCase.createPet(currentUserId(), request.toDraft()));
+    }
+
+    @GetMapping("/mine")
+    public List<PetResponse> mine() {
+        return petUseCase.listMyPets(currentUserId()).stream().map(PetResponse::from).toList();
+    }
+
+    @GetMapping("/{id}")
+    public PetResponse get(@PathVariable Long id) {
+        return PetResponse.from(petUseCase.getPet(id, currentUserId()));
+    }
+
+    @PutMapping("/{id}")
+    public PetResponse update(@PathVariable Long id, @RequestBody PetRequest request) {
+        return PetResponse.from(petUseCase.updatePet(currentUserId(), id, request.toDraft()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> delete(@PathVariable Long id,
+                                    @RequestParam(defaultValue = "false") boolean current) {
+        petUseCase.deletePet(currentUserId(), id, current);
+        return ApiResponse.ok(null);
+    }
+
+    @PostMapping("/{id}/switch")
+    public PetResponse switchPet(@PathVariable Long id) {
+        return PetResponse.from(petUseCase.switchPet(currentUserId(), id));
+    }
+
+    private Long currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return (Long) authentication.getDetails();
+    }
+}
