@@ -1,0 +1,199 @@
+package com.fu.pets.social.post.application.service;
+
+import com.fu.pets.social.common.NotificationType;
+import com.fu.pets.social.common.SocialErrorCode;
+import com.fu.pets.social.common.SocialException;
+import com.fu.pets.social.moderation.application.port.in.BlockGuard;
+import com.fu.pets.social.notification.application.port.in.NotificationWriter;
+import com.fu.pets.social.pet.application.port.in.PetQuery;
+import com.fu.pets.social.post.application.CommentView;
+import com.fu.pets.social.post.application.LikeView;
+import com.fu.pets.social.post.application.PostView;
+import com.fu.pets.social.post.application.port.in.PostUseCase;
+import com.fu.pets.social.post.application.port.out.CommentRepository;
+import com.fu.pets.social.post.application.port.out.PostLikeRepository;
+import com.fu.pets.social.post.application.port.out.PostRepository;
+import com.fu.pets.social.post.domain.Comment;
+import com.fu.pets.social.post.domain.Post;
+import com.fu.pets.social.post.domain.PostLike;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Post flows: publish, view, delete, like (idempotent toggle), comment and one-level reply. The
+ * acting pet is re-validated against the current account, the block guard intercepts interactions
+ * from blocked parties, and the decoupled notification writer notifies the post author's owner.
+ */
+@Service
+public class PostService implements PostUseCase {
+
+    private static final String REF_TYPE_POST = "POST";
+
+    private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
+    private final PostLikeRepository postLikeRepository;
+    private final PetQuery petQuery;
+    private final BlockGuard blockGuard;
+    private final NotificationWriter notificationWriter;
+
+    public PostService(PostRepository postRepository,
+                       CommentRepository commentRepository,
+                       PostLikeRepository postLikeRepository,
+                       PetQuery petQuery,
+                       BlockGuard blockGuard,
+                       NotificationWriter notificationWriter) {
+        this.postRepository = postRepository;
+        this.commentRepository = commentRepository;
+        this.postLikeRepository = postLikeRepository;
+        this.petQuery = petQuery;
+        this.blockGuard = blockGuard;
+        this.notificationWriter = notificationWriter;
+    }
+
+    @Override
+    @Transactional
+    public PostView publish(Long userId, Long authorPetId, String text, List<String> photos, String visibility) {
+        requireOwnedPet(userId, authorPetId);
+        Post post = Post.create(authorPetId, text, photos, visibility);
+        return toView(postRepository.save(post));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostView getPost(Long postId) {
+        return toView(requirePost(postId));
+    }
+
+    @Override
+    @Transactional
+    public void deletePost(Long userId, Long postId) {
+        Post post = requirePost(postId);
+        requireAuthorOwner(userId, post.getAuthorPetId());
+        post.markDeleted();
+        postRepository.update(post);
+    }
+
+    @Override
+    @Transactional
+    public LikeView toggleLike(Long userId, Long petId, Long postId) {
+        requireOwnedPet(userId, petId);
+        Post post = requirePost(postId);
+        requireNotBlockedByAuthor(post, petId);
+        if (postLikeRepository.exists(postId, petId)) {
+            postLikeRepository.delete(postId, petId);
+            post.decrementLikeCount();
+            postRepository.update(post);
+            return new LikeView(false, post.getLikeCount());
+        }
+        postLikeRepository.save(PostLike.create(postId, petId));
+        post.incrementLikeCount();
+        postRepository.update(post);
+        notifyAuthor(post, userId, NotificationType.LIKED);
+        return new LikeView(true, post.getLikeCount());
+    }
+
+    @Override
+    @Transactional
+    public CommentView comment(Long userId, Long petId, Long postId, String content) {
+        requireOwnedPet(userId, petId);
+        Post post = requirePost(postId);
+        requireNotBlockedByAuthor(post, petId);
+        Comment comment = Comment.create(postId, petId, null, content);
+        CommentView view = toView(commentRepository.save(comment));
+        notifyAuthor(post, userId, NotificationType.COMMENTED);
+        return view;
+    }
+
+    @Override
+    @Transactional
+    public CommentView reply(Long userId, Long petId, Long commentId, String content) {
+        requireOwnedPet(userId, petId);
+        Comment parent = commentRepository.findById(commentId)
+                .filter(comment -> !comment.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (parent.isReply()) {
+            throw new SocialException(SocialErrorCode.BAD_REQUEST);
+        }
+        Post post = requirePost(parent.getPostId());
+        requireNotBlockedByAuthor(post, petId);
+        Comment reply = Comment.create(post.getId(), petId, parent.getId(), content);
+        CommentView view = toView(commentRepository.save(reply));
+        notifyAuthor(post, userId, NotificationType.COMMENTED);
+        return view;
+    }
+
+    @Override
+    @Transactional
+    public void deleteComment(Long userId, Long commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .filter(c -> !c.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        requireAuthorOwner(userId, comment.getAuthorPetId());
+        comment.markDeleted();
+        commentRepository.update(comment);
+    }
+
+    private void requireOwnedPet(Long userId, Long petId) {
+        if (petId == null) {
+            throw new SocialException(SocialErrorCode.BAD_REQUEST);
+        }
+        Long ownerId = petQuery.findOwnerId(petId)
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (!ownerId.equals(userId)) {
+            throw new SocialException(SocialErrorCode.FORBIDDEN);
+        }
+    }
+
+    private Post requirePost(Long postId) {
+        return postRepository.findById(postId)
+                .filter(post -> !post.isDeleted())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    private void requireAuthorOwner(Long userId, Long authorPetId) {
+        Long ownerId = petQuery.findOwnerId(authorPetId)
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (!ownerId.equals(userId)) {
+            throw new SocialException(SocialErrorCode.FORBIDDEN);
+        }
+    }
+
+    private void requireNotBlockedByAuthor(Post post, Long petId) {
+        Long authorOwnerId = petQuery.findOwnerId(post.getAuthorPetId())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        blockGuard.requireNotBlocked(authorOwnerId, petId);
+    }
+
+    private void notifyAuthor(Post post, Long actorUserId, NotificationType type) {
+        Long authorOwnerId = petQuery.findOwnerId(post.getAuthorPetId())
+                .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
+        if (!authorOwnerId.equals(actorUserId)) {
+            notificationWriter.write(authorOwnerId, type, REF_TYPE_POST, post.getId());
+        }
+    }
+
+    private PostView toView(Post post) {
+        return new PostView(
+                post.getId(),
+                post.getAuthorPetId(),
+                post.getText(),
+                post.getPhotos(),
+                post.getVisibility().name(),
+                post.getStatus().name(),
+                post.getLikeCount(),
+                post.getCreatedAt(),
+                post.getUpdatedAt());
+    }
+
+    private CommentView toView(Comment comment) {
+        return new CommentView(
+                comment.getId(),
+                comment.getPostId(),
+                comment.getAuthorPetId(),
+                comment.getParentId(),
+                comment.getContent(),
+                comment.getCreatedAt());
+    }
+}
