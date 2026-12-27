@@ -49,6 +49,14 @@ public class PostPersistenceAdapter implements PostRepository {
                 .toList();
     }
 
+    @Override
+    public List<Long> findAuthorPetIdsByIdIn(Collection<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return List.of();
+        }
+        return postJpaRepository.findAuthorPetIdByIdIn(postIds);
+    }
+
     private Post toDomain(PostJpaEntity entity) {
         Post post = new Post();
         post.setId(entity.getId());

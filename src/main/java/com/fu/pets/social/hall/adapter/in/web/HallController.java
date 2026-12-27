@@ -45,6 +45,11 @@ public class HallController {
         return hallUseCase.speciesFeed(species).stream().map(PostResponse::from).toList();
     }
 
+    @GetMapping("/feed/recommend")
+    public List<PostResponse> recommendFeed() {
+        return hallUseCase.recommendFeed(currentUserId()).stream().map(PostResponse::from).toList();
+    }
+
     @PostMapping("/channel-subscriptions/{species}")
     public ApiResponse<Void> subscribe(@PathVariable String species) {
         hallUseCase.subscribe(currentUserId(), species);

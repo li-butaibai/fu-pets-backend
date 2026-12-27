@@ -7,7 +7,12 @@ import com.fu.pets.social.hall.application.ChannelView;
 import com.fu.pets.social.hall.application.port.in.HallUseCase;
 import com.fu.pets.social.hall.application.port.out.ChannelSubscriptionRepository;
 import com.fu.pets.social.hall.domain.ChannelSubscription;
+import com.fu.pets.social.hall.domain.InterestProfile;
+import com.fu.pets.social.hall.domain.RecommendationCandidate;
+import com.fu.pets.social.hall.domain.RecommendationItem;
+import com.fu.pets.social.hall.domain.RecommendationScorer;
 import com.fu.pets.social.hall.domain.SubscriptionStatus;
+import com.fu.pets.social.moderation.application.port.in.BlockGuard;
 import com.fu.pets.social.pet.application.PetView;
 import com.fu.pets.social.pet.application.port.in.PetQuery;
 import com.fu.pets.social.pet.application.port.in.PetUseCase;
@@ -17,10 +22,16 @@ import com.fu.pets.social.post.application.port.in.PostQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -42,17 +53,21 @@ public class HallService implements HallUseCase {
     private final PetUseCase petUseCase;
     private final FollowQuery followQuery;
     private final PostQuery postQuery;
+    private final BlockGuard blockGuard;
+    private final RecommendationScorer recommendationScorer = new RecommendationScorer();
 
     public HallService(ChannelSubscriptionRepository channelSubscriptionRepository,
                        PetQuery petQuery,
                        PetUseCase petUseCase,
                        FollowQuery followQuery,
-                       PostQuery postQuery) {
+                       PostQuery postQuery,
+                       BlockGuard blockGuard) {
         this.channelSubscriptionRepository = channelSubscriptionRepository;
         this.petQuery = petQuery;
         this.petUseCase = petUseCase;
         this.followQuery = followQuery;
         this.postQuery = postQuery;
+        this.blockGuard = blockGuard;
     }
 
     @Override
@@ -92,6 +107,100 @@ public class HallService implements HallUseCase {
         String canonical = parseSpecies(species).name();
         List<Long> petIds = petQuery.findPetIdsBySpecies(canonical);
         return postQuery.listFeedPosts(petIds, List.of("PUBLIC"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PostView> recommendFeed(Long userId) {
+        // Account-level interest signals.
+        List<PetView> myPets = petUseCase.listMyPets(userId);
+        Set<String> ownedSpecies = myPets.stream().map(PetView::species).collect(Collectors.toSet());
+        List<Long> ownedPetIds = myPets.stream().map(PetView::id).toList();
+        Set<String> subscribedSpecies = channelSubscriptionRepository
+                .findByUserIdAndStatus(userId, SubscriptionStatus.SUBSCRIBED).stream()
+                .map(ChannelSubscription::getSpecies)
+                .collect(Collectors.toSet());
+
+        // Pets the user has followed across all owned pets (account-level "关注").
+        Set<Long> followedPetIds = new LinkedHashSet<>();
+        for (Long petId : ownedPetIds) {
+            followedPetIds.addAll(followQuery.listFollowingPetIds(petId));
+        }
+
+        // All NORMAL pets per species; also used to resolve a pet id to its canonical species.
+        Map<Long, String> speciesById = new HashMap<>();
+        List<Long> allPetIds = new ArrayList<>();
+        for (Species species : Species.values()) {
+            List<Long> ids = petQuery.findPetIdsBySpecies(species.name());
+            allPetIds.addAll(ids);
+            for (Long id : ids) {
+                speciesById.put(id, species.name());
+            }
+        }
+
+        // Interaction history species = species of followed pets plus liked / commented post authors.
+        Set<Long> interactedPetIds = new LinkedHashSet<>(followedPetIds);
+        if (!ownedPetIds.isEmpty()) {
+            interactedPetIds.addAll(postQuery.listInteractedAuthorPetIds(ownedPetIds));
+        }
+        Set<String> interactionSpecies = interactedPetIds.stream()
+                .map(speciesById::get)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        List<PostView> posts = allPetIds.isEmpty()
+                ? List.of()
+                : postQuery.listFeedPosts(allPetIds, List.of("PUBLIC"));
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, Integer> commentCounts = postQuery.commentCounts(
+                posts.stream().map(PostView::id).toList());
+
+        List<RecommendationCandidate> candidates = new ArrayList<>();
+        for (PostView post : posts) {
+            if (blockGuard.isBlocked(userId, post.authorPetId())) {
+                continue;
+            }
+            candidates.add(new RecommendationCandidate(
+                    post.id(),
+                    post.authorPetId(),
+                    speciesById.get(post.authorPetId()),
+                    post.likeCount(),
+                    commentCounts.getOrDefault(post.id(), 0),
+                    post.createdAt()));
+        }
+
+        InterestProfile profile = new InterestProfile(ownedSpecies, subscribedSpecies, interactionSpecies);
+        Set<String> mainSpecies = mainInterestSpecies(ownedSpecies, subscribedSpecies, interactionSpecies);
+        int explorePercent = profile.isEmpty()
+                ? RecommendationScorer.EXPLORE_PERCENT_COLD_START
+                : RecommendationScorer.EXPLORE_PERCENT_NORMAL;
+
+        List<RecommendationItem> ranked = recommendationScorer.scoreAndRank(
+                candidates, profile, mainSpecies, followedPetIds, LocalDateTime.now(), explorePercent);
+
+        Map<Long, PostView> postById = posts.stream()
+                .collect(Collectors.toMap(PostView::id, Function.identity()));
+        List<PostView> result = new ArrayList<>(ranked.size());
+        for (RecommendationItem item : ranked) {
+            PostView view = postById.get(item.postId());
+            if (view != null) {
+                result.add(view);
+            }
+        }
+        return result;
+    }
+
+    private Set<String> mainInterestSpecies(Set<String> owned, Set<String> subscribed, Set<String> interaction) {
+        if (!owned.isEmpty()) {
+            return owned;
+        }
+        if (!subscribed.isEmpty()) {
+            return subscribed;
+        }
+        return interaction;
     }
 
     @Override

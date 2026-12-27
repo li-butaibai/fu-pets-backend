@@ -22,9 +22,12 @@ import com.fu.pets.social.post.domain.Visibility;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -85,6 +88,30 @@ public class PostService implements PostUseCase, PostQuery {
                 .stream()
                 .map(this::toView)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> commentCounts(List<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return Map.of();
+        }
+        return commentRepository.countByPostIdIn(postIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> listInteractedAuthorPetIds(List<Long> petIds) {
+        if (petIds == null || petIds.isEmpty()) {
+            return List.of();
+        }
+        Collection<Long> interactedPostIds = new LinkedHashSet<>();
+        interactedPostIds.addAll(postLikeRepository.findPostIdsByPetIdIn(petIds));
+        interactedPostIds.addAll(commentRepository.findPostIdsByAuthorPetIdIn(petIds));
+        if (interactedPostIds.isEmpty()) {
+            return List.of();
+        }
+        return postRepository.findAuthorPetIdsByIdIn(interactedPostIds);
     }
 
     @Override

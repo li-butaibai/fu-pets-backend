@@ -2,6 +2,9 @@ package com.fu.pets.social.post.application.port.out;
 
 import com.fu.pets.social.post.domain.Comment;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -14,4 +17,14 @@ public interface CommentRepository {
     Comment update(Comment comment);
 
     Optional<Comment> findById(Long id);
+
+    /**
+     * Number of non-deleted comments per post id.
+     */
+    Map<Long, Integer> countByPostIdIn(Collection<Long> postIds);
+
+    /**
+     * Distinct post ids commented on (non-deleted comments) by any of the given author pets.
+     */
+    List<Long> findPostIdsByAuthorPetIdIn(Collection<Long> authorPetIds);
 }

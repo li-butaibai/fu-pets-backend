@@ -21,4 +21,10 @@ public interface PostRepository {
 
     List<Post> findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
             Collection<Long> authorPetIds, PostStatus status, Collection<Visibility> visibilities);
+
+    /**
+     * Distinct author pet ids of the posts with the given ids, used to resolve the interaction-history
+     * signal without loading full posts.
+     */
+    List<Long> findAuthorPetIdsByIdIn(Collection<Long> postIds);
 }

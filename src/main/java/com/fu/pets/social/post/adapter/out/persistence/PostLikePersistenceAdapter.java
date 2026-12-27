@@ -4,6 +4,9 @@ import com.fu.pets.social.post.application.port.out.PostLikeRepository;
 import com.fu.pets.social.post.domain.PostLike;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.List;
+
 /**
  * Outbound adapter: adapts the like child-entity port to Spring Data JPA.
  */
@@ -31,6 +34,14 @@ public class PostLikePersistenceAdapter implements PostLikeRepository {
     @Override
     public boolean exists(Long postId, Long petId) {
         return postLikeJpaRepository.existsByPostIdAndPetId(postId, petId);
+    }
+
+    @Override
+    public List<Long> findPostIdsByPetIdIn(Collection<Long> petIds) {
+        if (petIds == null || petIds.isEmpty()) {
+            return List.of();
+        }
+        return postLikeJpaRepository.findPostIdByPetIdIn(petIds);
     }
 
     private PostLikeJpaEntity toEntity(PostLike like) {

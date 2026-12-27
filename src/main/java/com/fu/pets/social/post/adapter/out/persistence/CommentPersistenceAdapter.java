@@ -2,8 +2,13 @@ package com.fu.pets.social.post.adapter.out.persistence;
 
 import com.fu.pets.social.post.application.port.out.CommentRepository;
 import com.fu.pets.social.post.domain.Comment;
+import com.fu.pets.social.post.domain.PostStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -33,6 +38,26 @@ public class CommentPersistenceAdapter implements CommentRepository {
     @Override
     public Optional<Comment> findById(Long id) {
         return commentJpaRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public Map<Long, Integer> countByPostIdIn(Collection<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Integer> counts = new LinkedHashMap<>();
+        for (Object[] row : commentJpaRepository.countByPostIdIn(postIds, PostStatus.NORMAL)) {
+            counts.put((Long) row[0], ((Number) row[1]).intValue());
+        }
+        return counts;
+    }
+
+    @Override
+    public List<Long> findPostIdsByAuthorPetIdIn(Collection<Long> authorPetIds) {
+        if (authorPetIds == null || authorPetIds.isEmpty()) {
+            return List.of();
+        }
+        return commentJpaRepository.findPostIdByAuthorPetIdIn(authorPetIds, PostStatus.NORMAL);
     }
 
     private Comment toDomain(CommentJpaEntity entity) {

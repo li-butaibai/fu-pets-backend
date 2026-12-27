@@ -18,6 +18,12 @@ public interface HallUseCase {
 
     List<PostView> speciesFeed(String species);
 
+    /**
+     * The account-level recommend feed: candidates scored by interest + freshness + heat and reordered
+     * for diversity. See {@code RecommendationScorer} for the approved scoring rules.
+     */
+    List<PostView> recommendFeed(Long userId);
+
     void subscribe(Long userId, String species);
 
     void unsubscribe(Long userId, String species);
