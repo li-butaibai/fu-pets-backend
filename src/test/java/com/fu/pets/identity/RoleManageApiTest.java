@@ -73,7 +73,8 @@ class RoleManageApiTest {
                 .findFirst()
                 .orElseThrow();
         List<Integer> adminPermissionIds = (List<Integer>) admin.get("permissionIds");
-        assertThat(adminPermissionIds).hasSize(5).contains(1, 2, 3, 4, 5);
+        // admin holds the 5 identity permission points plus the 5 social ones seeded by V5
+        assertThat(adminPermissionIds).hasSize(10).contains(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
     }
 
     // T2 / AC2

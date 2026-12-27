@@ -18,6 +18,8 @@ import com.fu.pets.identity.domain.UserNotFoundException;
 import com.fu.pets.identity.domain.UsernameConflictException;
 import com.fu.pets.identity.domain.UsernameImmutableException;
 import com.fu.pets.todo.domain.TodoNotFoundException;
+import com.fu.pets.social.common.SocialErrorCode;
+import com.fu.pets.social.common.SocialException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -154,6 +156,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(TodoNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(TodoNotFoundException ex) {
         return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
+    }
+
+    @ExceptionHandler(SocialException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSocialException(SocialException ex) {
+        SocialErrorCode error = ex.errorCode();
+        return ResponseEntity.status(error.httpStatus())
+                .body(ApiResponse.error(error.code(), error.defaultMessage()));
     }
 
     @ExceptionHandler(RuntimeException.class)

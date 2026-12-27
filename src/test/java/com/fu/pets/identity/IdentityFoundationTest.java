@@ -79,7 +79,8 @@ class IdentityFoundationTest {
     // T2 / AC2
     @Test
     void seedDataIsPresent() {
-        assertThat(count("permission")).isEqualTo(5L);
+        // identity seeds 5 permission points (V3); social adds 5 more (V5) -> 10 in total
+        assertThat(count("permission")).isEqualTo(10L);
         assertThat(count("role")).isEqualTo(2L);
         assertThat(count("user_account")).isEqualTo(1L);
 
