@@ -6,6 +6,7 @@ import com.fu.pets.identity.domain.User;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.pet.application.PetView;
+import com.fu.pets.social.pet.application.port.in.PetQuery;
 import com.fu.pets.social.pet.application.port.in.PetUseCase;
 import com.fu.pets.social.pet.application.port.out.PetRepository;
 import com.fu.pets.social.pet.domain.Pet;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 
@@ -26,7 +28,7 @@ import java.util.StringJoiner;
  * guard are enforced here; the city coordinate falls back to the owner's region when not overridden.
  */
 @Service
-public class PetService implements PetUseCase {
+public class PetService implements PetUseCase, PetQuery {
 
     private final PetRepository petRepository;
     private final UserRepository userRepository;
@@ -86,6 +88,14 @@ public class PetService implements PetUseCase {
     public PetView switchPet(Long ownerId, Long petId) {
         Pet pet = requireOwned(petId, ownerId);
         return toView(pet, ownerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Long> findOwnerId(Long petId) {
+        return petRepository.findById(petId)
+                .filter(pet -> !pet.isDeleted())
+                .map(Pet::getOwnerId);
     }
 
     private Pet requireOwned(Long petId, Long ownerId) {
