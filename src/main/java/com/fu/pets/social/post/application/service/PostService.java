@@ -9,6 +9,7 @@ import com.fu.pets.social.pet.application.port.in.PetQuery;
 import com.fu.pets.social.post.application.CommentView;
 import com.fu.pets.social.post.application.LikeView;
 import com.fu.pets.social.post.application.PostView;
+import com.fu.pets.social.post.application.port.in.PostQuery;
 import com.fu.pets.social.post.application.port.in.PostUseCase;
 import com.fu.pets.social.post.application.port.out.CommentRepository;
 import com.fu.pets.social.post.application.port.out.PostLikeRepository;
@@ -16,10 +17,16 @@ import com.fu.pets.social.post.application.port.out.PostRepository;
 import com.fu.pets.social.post.domain.Comment;
 import com.fu.pets.social.post.domain.Post;
 import com.fu.pets.social.post.domain.PostLike;
+import com.fu.pets.social.post.domain.PostStatus;
+import com.fu.pets.social.post.domain.Visibility;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Post flows: publish, view, delete, like (idempotent toggle), comment and one-level reply. The
@@ -27,7 +34,7 @@ import java.util.List;
  * from blocked parties, and the decoupled notification writer notifies the post author's owner.
  */
 @Service
-public class PostService implements PostUseCase {
+public class PostService implements PostUseCase, PostQuery {
 
     private static final String REF_TYPE_POST = "POST";
 
@@ -64,6 +71,20 @@ public class PostService implements PostUseCase {
     @Transactional(readOnly = true)
     public PostView getPost(Long postId) {
         return toView(requirePost(postId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PostView> listFeedPosts(List<Long> authorPetIds, List<String> visibilities) {
+        if (authorPetIds == null || authorPetIds.isEmpty()) {
+            return List.of();
+        }
+        Set<Visibility> parsed = parseVisibilities(visibilities);
+        return postRepository.findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
+                        authorPetIds, PostStatus.NORMAL, parsed)
+                .stream()
+                .map(this::toView)
+                .toList();
     }
 
     @Override
@@ -164,6 +185,24 @@ public class PostService implements PostUseCase {
         Long authorOwnerId = petQuery.findOwnerId(post.getAuthorPetId())
                 .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
         blockGuard.requireNotBlocked(authorOwnerId, petId);
+    }
+
+    private Set<Visibility> parseVisibilities(List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return EnumSet.noneOf(Visibility.class);
+        }
+        return raw.stream()
+                .map(value -> {
+                    if (value == null || value.isBlank()) {
+                        throw new SocialException(SocialErrorCode.BAD_REQUEST);
+                    }
+                    try {
+                        return Visibility.valueOf(value.trim().toUpperCase(Locale.ROOT));
+                    } catch (IllegalArgumentException e) {
+                        throw new SocialException(SocialErrorCode.BAD_REQUEST);
+                    }
+                })
+                .collect(Collectors.toSet());
     }
 
     private void notifyAuthor(Post post, Long actorUserId, NotificationType type) {

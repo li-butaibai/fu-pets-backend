@@ -4,6 +4,7 @@ import com.fu.pets.social.common.NotificationType;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.follow.application.FollowView;
+import com.fu.pets.social.follow.application.port.in.FollowQuery;
 import com.fu.pets.social.follow.application.port.in.FollowUseCase;
 import com.fu.pets.social.follow.application.port.out.FollowRepository;
 import com.fu.pets.social.follow.domain.Follow;
@@ -27,7 +28,7 @@ import java.util.Optional;
  * FOLLOWED / FOLLOW_REQUEST.
  */
 @Service
-public class FollowService implements FollowUseCase {
+public class FollowService implements FollowUseCase, FollowQuery {
 
     private static final String REF_TYPE_PET = "PET";
     private static final String REF_TYPE_FOLLOW_REQUEST = "FOLLOW_REQUEST";
@@ -124,6 +125,14 @@ public class FollowService implements FollowUseCase {
         requireOwnedPet(userId, petId);
         return followRepository.findByFollowerAndStatus(petId, FollowStatus.FOLLOWING).stream()
                 .map(follow -> petUseCase.getPet(follow.getFollowingPetId(), userId))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> listFollowingPetIds(Long petId) {
+        return followRepository.findByFollowerAndStatus(petId, FollowStatus.FOLLOWING).stream()
+                .map(Follow::getFollowingPetId)
                 .toList();
     }
 

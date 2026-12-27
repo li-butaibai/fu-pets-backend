@@ -2,8 +2,12 @@ package com.fu.pets.social.post.adapter.out.persistence;
 
 import com.fu.pets.social.post.application.port.out.PostRepository;
 import com.fu.pets.social.post.domain.Post;
+import com.fu.pets.social.post.domain.PostStatus;
+import com.fu.pets.social.post.domain.Visibility;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -33,6 +37,16 @@ public class PostPersistenceAdapter implements PostRepository {
     @Override
     public Optional<Post> findById(Long id) {
         return postJpaRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public List<Post> findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
+            Collection<Long> authorPetIds, PostStatus status, Collection<Visibility> visibilities) {
+        return postJpaRepository.findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
+                        authorPetIds, status, visibilities)
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     private Post toDomain(PostJpaEntity entity) {

@@ -1,0 +1,24 @@
+package com.fu.pets.social.hall.application.port.in;
+
+import com.fu.pets.social.hall.application.ChannelView;
+import com.fu.pets.social.post.application.PostView;
+
+import java.util.List;
+
+/**
+ * Inbound port for the hall flows: the channel list (fixed + species channels with visibility and
+ * subscription flags), the follow feed and species feeds, and the account-level subscribe /
+ * unsubscribe of species channels. The recommend feed scoring is delivered by S08, not here.
+ */
+public interface HallUseCase {
+
+    List<ChannelView> listChannels(Long userId);
+
+    List<PostView> followFeed(Long userId, Long petId);
+
+    List<PostView> speciesFeed(String species);
+
+    void subscribe(Long userId, String species);
+
+    void unsubscribe(Long userId, String species);
+}

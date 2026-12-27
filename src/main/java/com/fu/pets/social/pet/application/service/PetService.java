@@ -12,12 +12,14 @@ import com.fu.pets.social.pet.application.port.out.PetRepository;
 import com.fu.pets.social.pet.domain.Pet;
 import com.fu.pets.social.pet.domain.PetDraft;
 import com.fu.pets.social.pet.domain.PetStatus;
+import com.fu.pets.social.pet.domain.Species;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -96,6 +98,26 @@ public class PetService implements PetUseCase, PetQuery {
         return petRepository.findById(petId)
                 .filter(pet -> !pet.isDeleted())
                 .map(Pet::getOwnerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findPetIdsBySpecies(String species) {
+        Species parsed = parseSpecies(species);
+        return petRepository.findBySpeciesAndStatus(parsed, PetStatus.NORMAL).stream()
+                .map(Pet::getId)
+                .toList();
+    }
+
+    private Species parseSpecies(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new SocialException(SocialErrorCode.BAD_REQUEST);
+        }
+        try {
+            return Species.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new SocialException(SocialErrorCode.BAD_REQUEST);
+        }
     }
 
     private Pet requireOwned(Long petId, Long ownerId) {

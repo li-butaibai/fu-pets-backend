@@ -1,6 +1,8 @@
 package com.fu.pets.social.pet.application.port.out;
 
 import com.fu.pets.social.pet.domain.Pet;
+import com.fu.pets.social.pet.domain.PetStatus;
+import com.fu.pets.social.pet.domain.Species;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,4 +22,6 @@ public interface PetRepository {
      * All pets owned by the given owner, including soft-deleted ones (callers filter as needed).
      */
     List<Pet> findByOwnerId(Long ownerId);
+
+    List<Pet> findBySpeciesAndStatus(Species species, PetStatus status);
 }

@@ -1,7 +1,11 @@
 package com.fu.pets.social.post.application.port.out;
 
 import com.fu.pets.social.post.domain.Post;
+import com.fu.pets.social.post.domain.PostStatus;
+import com.fu.pets.social.post.domain.Visibility;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -14,4 +18,7 @@ public interface PostRepository {
     Post update(Post post);
 
     Optional<Post> findById(Long id);
+
+    List<Post> findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
+            Collection<Long> authorPetIds, PostStatus status, Collection<Visibility> visibilities);
 }
