@@ -8,6 +8,7 @@ import com.fu.pets.social.pet.domain.PetStatus;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,7 +25,7 @@ class PetDomainTest {
     private PetDraft validDraft() {
         return new PetDraft(
                 "DOG", "旺财", "/uploads/202612/a.png", "金毛",
-                3, "YEAR", "MALE",
+                LocalDate.of(2023, 6, 15), "MALE",
                 List.of("/uploads/202612/b.jpg"), List.of("游泳"),
                 "乖巧", "已绝育", new BigDecimal("12.5"), "领养", null, false);
     }
@@ -68,6 +69,7 @@ class PetDomainTest {
         assertThat(pet.getSpecies().name()).isEqualTo("DOG");
         assertThat(pet.getAlbum()).containsExactly("/uploads/202612/b.jpg");
         assertThat(pet.getHobbies()).containsExactly("游泳");
+        assertThat(pet.getBirthday()).isEqualTo(LocalDate.of(2023, 6, 15));
         assertThat(pet.getWeight()).isEqualByComparingTo(new BigDecimal("12.5"));
         assertThat(pet.getNeuterVaccine()).isEqualTo("已绝育");
         assertThat(pet.getAdoption()).isEqualTo("领养");
@@ -76,6 +78,13 @@ class PetDomainTest {
         assertThat(pet.isOwnedBy(OWNER_ID)).isTrue();
         assertThat(pet.isOwnedBy(99L)).isFalse();
         assertThat(pet.isDeleted()).isFalse();
+    }
+
+    // 生日可选：未知时不填，领域接受 null
+    @Test
+    void createAllowsUnknownBirthday() {
+        Pet pet = Pet.create(OWNER_ID, with(validDraft(), "birthday", null));
+        assertThat(pet.getBirthday()).isNull();
     }
 
     @Test
@@ -125,8 +134,7 @@ class PetDomainTest {
                 field.equals("nickname") ? (String) value : base.nickname(),
                 field.equals("avatarUrl") ? (String) value : base.avatarUrl(),
                 base.breed(),
-                base.ageValue(),
-                base.ageUnit(),
+                field.equals("birthday") ? (LocalDate) value : base.birthday(),
                 base.gender(),
                 field.equals("album") ? castList(value) : base.album(),
                 base.hobbies(),
