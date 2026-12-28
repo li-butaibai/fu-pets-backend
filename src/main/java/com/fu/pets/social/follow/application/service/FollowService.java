@@ -145,6 +145,15 @@ public class FollowService implements FollowUseCase, FollowQuery {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public FollowStatus getFollowStatus(Long userId, Long currentPetId, Long targetPetId) {
+        requireOwnedPet(userId, currentPetId);
+        return followRepository.findByFollowerAndFollowing(currentPetId, targetPetId)
+                .map(Follow::getStatus)
+                .orElse(null);
+    }
+
     private void requireOwnedPet(Long userId, Long petId) {
         if (petId == null) {
             throw new SocialException(SocialErrorCode.BAD_REQUEST);

@@ -80,6 +80,15 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
 
     @Override
     @Transactional(readOnly = true)
+    public List<CommentView> listComments(Long postId) {
+        requireVisiblePost(postId);
+        return commentRepository.findByPostIdOrderByCreatedAtAsc(postId).stream()
+                .map(this::toView)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PostView> listFeedPosts(List<Long> authorPetIds, List<String> visibilities) {
         if (authorPetIds == null || authorPetIds.isEmpty()) {
             return List.of();

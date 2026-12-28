@@ -52,6 +52,11 @@ public class FollowController {
         return followUseCase.listFollowing(currentUserId(), id).stream().map(PetResponse::from).toList();
     }
 
+    @GetMapping("/pets/{id}/follow-status")
+    public FollowStatusResponse followStatus(@PathVariable Long id, @RequestParam Long petId) {
+        return FollowStatusResponse.from(followUseCase.getFollowStatus(currentUserId(), petId, id));
+    }
+
     @PostMapping("/follow-requests/{id}/approve")
     public FollowResponse approve(@PathVariable Long id) {
         return FollowResponse.from(followUseCase.approve(currentUserId(), id));

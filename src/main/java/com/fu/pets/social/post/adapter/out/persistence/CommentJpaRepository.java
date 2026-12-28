@@ -18,4 +18,6 @@ public interface CommentJpaRepository extends JpaRepository<CommentJpaEntity, Lo
             + "where c.authorPetId in :authorPetIds and c.status = :status")
     List<Long> findPostIdByAuthorPetIdIn(@Param("authorPetIds") Collection<Long> authorPetIds,
                                          @Param("status") PostStatus status);
+
+    List<CommentJpaEntity> findByPostIdAndStatusOrderByCreatedAtAsc(Long postId, PostStatus status);
 }

@@ -1,6 +1,7 @@
 package com.fu.pets.social.follow.application.port.in;
 
 import com.fu.pets.social.follow.application.FollowView;
+import com.fu.pets.social.follow.domain.FollowStatus;
 import com.fu.pets.social.pet.application.PetView;
 
 import java.util.List;
@@ -22,4 +23,11 @@ public interface FollowUseCase {
     List<PetView> listFollowing(Long userId, Long petId);
 
     List<PetView> listFollowers(Long userId, Long petId);
+
+    /**
+     * Follow status of the current pet (follower) toward the target pet, or {@code null} when there
+     * is no follow relationship between the two pets (reported as NONE by the adapter). The current
+     * pet is re-validated against the account.
+     */
+    FollowStatus getFollowStatus(Long userId, Long currentPetId, Long targetPetId);
 }

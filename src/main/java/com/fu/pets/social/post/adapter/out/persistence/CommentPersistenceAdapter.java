@@ -41,6 +41,13 @@ public class CommentPersistenceAdapter implements CommentRepository {
     }
 
     @Override
+    public List<Comment> findByPostIdOrderByCreatedAtAsc(Long postId) {
+        return commentJpaRepository.findByPostIdAndStatusOrderByCreatedAtAsc(postId, PostStatus.NORMAL).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public Map<Long, Integer> countByPostIdIn(Collection<Long> postIds) {
         if (postIds == null || postIds.isEmpty()) {
             return Map.of();

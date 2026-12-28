@@ -17,6 +17,12 @@ public interface PostUseCase {
 
     PostView getPost(Long postId);
 
+    /**
+     * Non-deleted comments of a visible post (top-level comments and one-level replies), ordered by
+     * creation time ascending. Fails with 10003 when the post is missing, deleted or offline.
+     */
+    List<CommentView> listComments(Long postId);
+
     void deletePost(Long userId, Long postId);
 
     LikeView toggleLike(Long userId, Long petId, Long postId);

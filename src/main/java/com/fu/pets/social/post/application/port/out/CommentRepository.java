@@ -24,6 +24,12 @@ public interface CommentRepository {
     Map<Long, Integer> countByPostIdIn(Collection<Long> postIds);
 
     /**
+     * Non-deleted comments (top-level and one-level replies) of the given post, ordered by creation
+     * time ascending.
+     */
+    List<Comment> findByPostIdOrderByCreatedAtAsc(Long postId);
+
+    /**
      * Distinct post ids commented on (non-deleted comments) by any of the given author pets.
      */
     List<Long> findPostIdsByAuthorPetIdIn(Collection<Long> authorPetIds);

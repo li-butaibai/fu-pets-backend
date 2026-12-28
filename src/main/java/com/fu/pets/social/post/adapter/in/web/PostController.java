@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * REST adapter for the post flows. All endpoints require a valid access token; the acting pet is
  * carried in the request body and re-validated by the application layer.
@@ -35,6 +37,11 @@ public class PostController {
     @GetMapping("/{id}")
     public PostResponse get(@PathVariable Long id) {
         return PostResponse.from(postUseCase.getPost(id));
+    }
+
+    @GetMapping("/{id}/comments")
+    public List<CommentResponse> comments(@PathVariable Long id) {
+        return postUseCase.listComments(id).stream().map(CommentResponse::from).toList();
     }
 
     @DeleteMapping("/{id}")
