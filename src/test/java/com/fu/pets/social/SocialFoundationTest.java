@@ -29,7 +29,8 @@ class SocialFoundationTest {
 
     private static final List<String> SOCIAL_TABLES = List.of(
             "PET", "POST", "POST_COMMENT", "POST_LIKE", "FOLLOW", "CHANNEL_SUBSCRIPTION",
-            "WALK_INVITATION", "WALK_SIGNUP", "WALK_MESSAGE", "REPORT", "BLOCK", "NOTIFICATION");
+            "WALK_INVITATION", "WALK_SIGNUP", "WALK_MESSAGE", "REPORT", "BLOCK", "NOTIFICATION",
+            "BREED");
 
     @Autowired
     private DataSource dataSource;
@@ -39,7 +40,7 @@ class SocialFoundationTest {
 
     // T1 / AC1
     @Test
-    void migrationCreatesAllTwelveSocialTablesWithIndexesAndForeignKeys() throws Exception {
+    void migrationCreatesAllThirteenSocialTablesWithIndexesAndForeignKeys() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
             DatabaseMetaData md = conn.getMetaData();
             Set<String> tables = new HashSet<>();
@@ -57,6 +58,7 @@ class SocialFoundationTest {
             assertThat(hasUniqueIndex(md, "FOLLOW")).as("follow unique index").isTrue();
             assertThat(hasUniqueIndex(md, "CHANNEL_SUBSCRIPTION")).as("channel_subscription unique index").isTrue();
             assertThat(hasUniqueIndex(md, "WALK_SIGNUP")).as("walk_signup unique index").isTrue();
+            assertThat(hasUniqueIndex(md, "BREED")).as("breed unique index").isTrue();
 
             // foreign keys back to the aggregates / identity
             assertThat(hasForeignKey(md, "PET", "OWNER_ID")).as("pet.owner_id FK").isTrue();
@@ -86,6 +88,15 @@ class SocialFoundationTest {
         // 管理员 (role id 1): all five
         assertThat(permissionCodesForRole(1L))
                 .contains("hall:read", "walk:read", "me:read", "admin:pet:read", "admin:walk:read");
+    }
+
+    // T1 / AC3
+    @Test
+    void breedSeedHasOneHundredSixtyTwoRowsAcrossTenSpecies() {
+        assertThat(count("breed")).isEqualTo(162L);
+        Long distinctSpecies = jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT species) FROM breed", Long.class);
+        assertThat(distinctSpecies).isEqualTo(10L);
     }
 
     private long count(String table) {

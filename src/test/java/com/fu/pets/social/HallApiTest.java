@@ -98,7 +98,7 @@ class HallApiTest {
                         .header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.length()").value(5))
+                .andExpect(jsonPath("$.data.length()").value(12))
                 .andExpect(jsonPath("$.data[0].type").value("RECOMMEND"))
                 .andExpect(jsonPath("$.data[0].name").value("推荐"))
                 .andExpect(jsonPath("$.data[0].defaultVisible").value(true))
@@ -107,16 +107,34 @@ class HallApiTest {
                 .andExpect(jsonPath("$.data[1].defaultVisible").value(true))
                 .andExpect(jsonPath("$.data[2].type").value("SPECIES"))
                 .andExpect(jsonPath("$.data[2].species").value("DOG"))
+                .andExpect(jsonPath("$.data[2].name").value("狗狗频道"))
                 .andExpect(jsonPath("$.data[2].defaultVisible").value(true))
                 .andExpect(jsonPath("$.data[2].subscribed").value(false))
                 .andExpect(jsonPath("$.data[3].type").value("SPECIES"))
                 .andExpect(jsonPath("$.data[3].species").value("CAT"))
+                .andExpect(jsonPath("$.data[3].name").value("猫猫频道"))
                 .andExpect(jsonPath("$.data[3].defaultVisible").value(false))
                 .andExpect(jsonPath("$.data[3].subscribed").value(false))
                 .andExpect(jsonPath("$.data[4].type").value("SPECIES"))
-                .andExpect(jsonPath("$.data[4].species").value("OTHER"))
+                .andExpect(jsonPath("$.data[4].species").value("BIRD"))
+                .andExpect(jsonPath("$.data[4].name").value("鸟类频道"))
                 .andExpect(jsonPath("$.data[4].defaultVisible").value(false))
-                .andExpect(jsonPath("$.data[4].subscribed").value(false));
+                .andExpect(jsonPath("$.data[5].species").value("FISH"))
+                .andExpect(jsonPath("$.data[5].name").value("鱼类频道"))
+                .andExpect(jsonPath("$.data[6].species").value("RABBIT"))
+                .andExpect(jsonPath("$.data[6].name").value("兔兔频道"))
+                .andExpect(jsonPath("$.data[7].species").value("RODENT"))
+                .andExpect(jsonPath("$.data[7].name").value("鼠类频道"))
+                .andExpect(jsonPath("$.data[8].species").value("TURTLE"))
+                .andExpect(jsonPath("$.data[8].name").value("乌龟频道"))
+                .andExpect(jsonPath("$.data[9].species").value("REPTILE"))
+                .andExpect(jsonPath("$.data[9].name").value("爬宠频道"))
+                .andExpect(jsonPath("$.data[10].species").value("AMPHIBIAN"))
+                .andExpect(jsonPath("$.data[10].name").value("两栖频道"))
+                .andExpect(jsonPath("$.data[11].species").value("EXOTIC"))
+                .andExpect(jsonPath("$.data[11].name").value("异宠频道"))
+                .andExpect(jsonPath("$.data[11].defaultVisible").value(false))
+                .andExpect(jsonPath("$.data[11].subscribed").value(false));
     }
 
     // T3 / AC2
@@ -206,12 +224,12 @@ class HallApiTest {
     // T5 / T6 — invalid species
     @Test
     void subscribeWithInvalidSpeciesIsBadRequest() throws Exception {
-        mockMvc.perform(post("/api/channel-subscriptions/BIRD")
+        mockMvc.perform(post("/api/channel-subscriptions/HORSE")
                         .header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10004));
 
-        mockMvc.perform(delete("/api/channel-subscriptions/BIRD")
+        mockMvc.perform(delete("/api/channel-subscriptions/HORSE")
                         .header("Authorization", "Bearer " + aliceToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10004));

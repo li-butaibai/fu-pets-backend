@@ -253,7 +253,14 @@ public class HallService implements HallUseCase {
         return switch (species) {
             case DOG -> "狗狗频道";
             case CAT -> "猫猫频道";
-            case OTHER -> "其他宠物频道";
+            case BIRD -> "鸟类频道";
+            case FISH -> "鱼类频道";
+            case RABBIT -> "兔兔频道";
+            case RODENT -> "鼠类频道";
+            case TURTLE -> "乌龟频道";
+            case REPTILE -> "爬宠频道";
+            case AMPHIBIAN -> "两栖频道";
+            case EXOTIC -> "异宠频道";
         };
     }
 }

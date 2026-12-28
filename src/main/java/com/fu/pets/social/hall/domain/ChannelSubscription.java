@@ -8,9 +8,9 @@ import java.util.Locale;
 
 /**
  * ChannelSubscription aggregate root. Account-level subscription to a species channel, independent
- * of following pets. The species is stored as the canonical {@code Species} name (DOG / CAT / OTHER);
- * subscribe / unsubscribe are idempotent and keep the row for the {@code unique(user_id, species)}
- * constraint.
+ * of following pets. The species is stored as the canonical {@code Species} name (one of the ten
+ * species categories); subscribe / unsubscribe are idempotent and keep the row for the
+ * {@code unique(user_id, species)} constraint.
  */
 public class ChannelSubscription {
 

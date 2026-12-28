@@ -184,7 +184,7 @@ class AdminApiTest {
     void adminPetsInvalidSpecies() throws Exception {
         mockMvc.perform(get("/api/admin/pets")
                         .header("Authorization", "Bearer " + adminToken)
-                        .param("species", "BIRD"))
+                        .param("species", "HORSE"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(10004));
     }

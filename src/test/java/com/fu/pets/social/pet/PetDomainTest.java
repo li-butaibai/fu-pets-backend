@@ -54,7 +54,7 @@ class PetDomainTest {
         assertErrorCode(SocialErrorCode.UNSUPPORTED_IMAGE_TYPE, () ->
                 Pet.create(OWNER_ID, with(validDraft(), "album", List.of("/uploads/202612/a.exe"))));
         assertErrorCode(SocialErrorCode.BAD_REQUEST, () ->
-                Pet.create(OWNER_ID, with(validDraft(), "species", "BIRD")));
+                Pet.create(OWNER_ID, with(validDraft(), "species", "HORSE")));
     }
 
     // T3 / AC1
