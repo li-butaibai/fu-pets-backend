@@ -3,19 +3,20 @@ package com.fu.pets.social.pet.adapter.in.web;
 import com.fu.pets.social.pet.domain.PetDraft;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
  * REST payload for creating or editing a pet. Enum-like fields are strings so the domain can map
- * invalid values to a stable error code.
+ * invalid values to a stable error code. {@code birthday} is an optional {@code YYYY-MM-DD} date
+ * (null = unknown).
  */
 public record PetRequest(
         String species,
         String nickname,
         String avatarUrl,
         String breed,
-        Integer ageValue,
-        String ageUnit,
+        LocalDate birthday,
         String gender,
         List<String> album,
         List<String> hobbies,
@@ -32,8 +33,7 @@ public record PetRequest(
                 nickname,
                 avatarUrl,
                 breed,
-                ageValue,
-                ageUnit,
+                birthday,
                 gender,
                 album,
                 hobbies,

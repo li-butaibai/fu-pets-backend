@@ -62,8 +62,7 @@ public class PetPersistenceAdapter implements PetRepository {
         pet.setNickname(entity.getNickname());
         pet.setAvatarUrl(entity.getAvatarUrl());
         pet.setBreed(entity.getBreed());
-        pet.setAgeValue(entity.getAgeValue());
-        pet.setAgeUnit(entity.getAgeUnit());
+        pet.setBirthday(entity.getBirthday());
         pet.setGender(entity.getGender());
         pet.setAlbum(entity.getAlbum());
         pet.setHobbies(entity.getHobbies());
@@ -87,8 +86,7 @@ public class PetPersistenceAdapter implements PetRepository {
         entity.setNickname(pet.getNickname());
         entity.setAvatarUrl(pet.getAvatarUrl());
         entity.setBreed(pet.getBreed());
-        entity.setAgeValue(pet.getAgeValue());
-        entity.setAgeUnit(pet.getAgeUnit());
+        entity.setBirthday(pet.getBirthday());
         entity.setGender(pet.getGender());
         entity.setAlbum(pet.getAlbum());
         entity.setHobbies(pet.getHobbies());

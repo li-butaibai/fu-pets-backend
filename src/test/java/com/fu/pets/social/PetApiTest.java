@@ -92,6 +92,7 @@ class PetApiTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.nickname").value("旺财"))
                 .andExpect(jsonPath("$.data.species").value("DOG"))
+                .andExpect(jsonPath("$.data.birthday").value("2023-06-15"))
                 .andExpect(jsonPath("$.data.city").value("北京市 北京市 东城区"))
                 .andReturn();
 
@@ -106,6 +107,20 @@ class PetApiTest {
                         .content(json(fields)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.city").value("上海市"));
+    }
+
+    // T5 / AC1 — 生日可选：未填为未知（null）
+    @Test
+    void createPetAllowsUnknownBirthday() throws Exception {
+        Map<String, Object> noBirthday = baseFields();
+        noBirthday.remove("birthday");
+        mockMvc.perform(post("/api/pets")
+                        .header("Authorization", "Bearer " + aliceToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(noBirthday)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.birthday").isEmpty());
     }
 
     // T6 / AC2
@@ -290,8 +305,7 @@ class PetApiTest {
         fields.put("nickname", "旺财");
         fields.put("avatarUrl", "/uploads/202612/a.png");
         fields.put("breed", "金毛");
-        fields.put("ageValue", 3);
-        fields.put("ageUnit", "YEAR");
+        fields.put("birthday", "2023-06-15");
         fields.put("gender", "MALE");
         fields.put("album", List.of("/uploads/202612/b.jpg"));
         fields.put("hobbies", List.of("游泳"));

@@ -4,6 +4,7 @@ import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +29,7 @@ public class Pet {
     private String nickname;
     private String avatarUrl;
     private String breed;
-    private Integer ageValue;
-    private AgeUnit ageUnit;
+    private LocalDate birthday;
     private Gender gender;
     private List<String> album = new ArrayList<>();
     private List<String> hobbies = new ArrayList<>();
@@ -84,8 +84,7 @@ public class Pet {
         this.nickname = validateNickname(draft.nickname());
         this.avatarUrl = validateImageUrl(draft.avatarUrl(), true);
         this.breed = blankToNull(draft.breed());
-        this.ageValue = draft.ageValue();
-        this.ageUnit = parseEnum(draft.ageUnit(), AgeUnit.class);
+        this.birthday = draft.birthday();
         this.gender = parseEnum(draft.gender(), Gender.class);
         this.album = validateAlbum(draft.album());
         this.hobbies = draft.hobbies() == null ? List.of() : draft.hobbies();
@@ -239,20 +238,12 @@ public class Pet {
         this.breed = breed;
     }
 
-    public Integer getAgeValue() {
-        return ageValue;
+    public LocalDate getBirthday() {
+        return birthday;
     }
 
-    public void setAgeValue(Integer ageValue) {
-        this.ageValue = ageValue;
-    }
-
-    public AgeUnit getAgeUnit() {
-        return ageUnit;
-    }
-
-    public void setAgeUnit(AgeUnit ageUnit) {
-        this.ageUnit = ageUnit;
+    public void setBirthday(LocalDate birthday) {
+        this.birthday = birthday;
     }
 
     public Gender getGender() {

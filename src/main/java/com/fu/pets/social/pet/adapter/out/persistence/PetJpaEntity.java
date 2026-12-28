@@ -1,6 +1,5 @@
 package com.fu.pets.social.pet.adapter.out.persistence;
 
-import com.fu.pets.social.pet.domain.AgeUnit;
 import com.fu.pets.social.pet.domain.Gender;
 import com.fu.pets.social.pet.domain.PetStatus;
 import com.fu.pets.social.pet.domain.Species;
@@ -16,6 +15,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -47,12 +47,8 @@ public class PetJpaEntity {
     @Column(length = 50)
     private String breed;
 
-    @Column(name = "age_value")
-    private Integer ageValue;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "age_unit", length = 10)
-    private AgeUnit ageUnit;
+    @Column(name = "birthday")
+    private LocalDate birthday;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 10)
@@ -142,20 +138,12 @@ public class PetJpaEntity {
         this.breed = breed;
     }
 
-    public Integer getAgeValue() {
-        return ageValue;
+    public LocalDate getBirthday() {
+        return birthday;
     }
 
-    public void setAgeValue(Integer ageValue) {
-        this.ageValue = ageValue;
-    }
-
-    public AgeUnit getAgeUnit() {
-        return ageUnit;
-    }
-
-    public void setAgeUnit(AgeUnit ageUnit) {
-        this.ageUnit = ageUnit;
+    public void setBirthday(LocalDate birthday) {
+        this.birthday = birthday;
     }
 
     public Gender getGender() {

@@ -3,11 +3,13 @@ package com.fu.pets.social.pet.adapter.in.web;
 import com.fu.pets.social.pet.application.PetView;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * REST response for a pet profile. Private fields are {@code null} for a non-owner view.
+ * REST response for a pet profile. Private fields are {@code null} for a non-owner view. The age is
+ * derived by the frontend from {@code birthday} (null = unknown).
  */
 public record PetResponse(
         Long id,
@@ -15,8 +17,7 @@ public record PetResponse(
         String nickname,
         String avatarUrl,
         String breed,
-        Integer ageValue,
-        String ageUnit,
+        LocalDate birthday,
         String gender,
         List<String> album,
         List<String> hobbies,
@@ -37,8 +38,7 @@ public record PetResponse(
                 view.nickname(),
                 view.avatarUrl(),
                 view.breed(),
-                view.ageValue(),
-                view.ageUnit(),
+                view.birthday(),
                 view.gender(),
                 view.album(),
                 view.hobbies(),

@@ -1,6 +1,7 @@
 package com.fu.pets.social.pet.domain;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -12,8 +13,7 @@ public record PetDraft(
         String nickname,
         String avatarUrl,
         String breed,
-        Integer ageValue,
-        String ageUnit,
+        LocalDate birthday,
         String gender,
         List<String> album,
         List<String> hobbies,

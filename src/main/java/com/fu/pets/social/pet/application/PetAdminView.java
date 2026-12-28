@@ -1,6 +1,7 @@
 package com.fu.pets.social.pet.application;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,8 +16,7 @@ public record PetAdminView(
         String nickname,
         String avatarUrl,
         String breed,
-        Integer ageValue,
-        String ageUnit,
+        LocalDate birthday,
         String gender,
         List<String> album,
         List<String> hobbies,
