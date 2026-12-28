@@ -8,7 +8,10 @@ import org.junit.jupiter.api.Test;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * Locks the domain layer: it must not depend on the web layer, ORM or adapter implementations.
+ * Locks the domain layer: it must not depend on inbound/outbound adapters, ORM or
+ * framework classes. social is layer-first (presentation / application / domain /
+ * infrastructure); identity / file / todo keep the feature-first hexagonal naming
+ * (adapter.in / adapter.out). Both are covered here.
  */
 class HexagonalArchitectureTest {
 
@@ -20,6 +23,8 @@ class HexagonalArchitectureTest {
                 .that().resideInAPackage("..domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "..adapter..",
+                        "..presentation..",
+                        "..infrastructure..",
                         "org.springframework..",
                         "jakarta.persistence.."
                 );

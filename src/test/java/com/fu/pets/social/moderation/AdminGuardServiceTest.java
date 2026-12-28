@@ -6,8 +6,8 @@ import com.fu.pets.identity.domain.Role;
 import com.fu.pets.identity.domain.User;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.moderation.application.port.in.AdminGuard;
-import com.fu.pets.social.moderation.application.service.AdminGuardService;
+import com.fu.pets.social.application.moderation.port.in.AdminGuard;
+import com.fu.pets.social.application.moderation.service.AdminGuardService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

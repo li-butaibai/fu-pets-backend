@@ -11,28 +11,32 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the social bounded-context skeleton: eight subdomains each with the four hexagonal
- * layers {@code adapter.in / application / domain / adapter.out}, and a {@code common} shared
+ * Verifies the social bounded-context skeleton: a layer-first layout with a flat
+ * {@code presentation} layer (controllers + DTOs + scheduler) on top of per-module
+ * {@code application / domain / infrastructure} layers, and a {@code common} shared
  * kernel holding the error-code constants.
  */
 class SocialStructureTest {
 
-    private static final List<String> SUBDOMAINS =
-            List.of("pet", "post", "follow", "hall", "walk", "moderation", "notification", "admin");
+    private static final List<String> MODULES =
+            List.of("pet", "post", "follow", "hall", "walk", "moderation", "notification", "breed", "admin");
 
     private static final List<String> LAYERS =
-            List.of("adapter.in", "application", "domain", "adapter.out");
+            List.of("application", "domain", "infrastructure");
 
     // T2 / AC2
     @Test
-    void everySubdomainHasAllFourLayers() {
+    void presentationIsFlatAndEveryModuleHasAllThreeLayers() {
         Path base = Paths.get("src/main/java/com/fu/pets/social");
         assertThat(base).isDirectory();
-        for (String sub : SUBDOMAINS) {
+        assertThat(base.resolve("presentation"))
+                .as("package com.fu.pets.social.presentation exists")
+                .isDirectory();
+        for (String mod : MODULES) {
             for (String layer : LAYERS) {
-                Path pkg = base.resolve(sub).resolve(layer.replace('.', '/'));
+                Path pkg = base.resolve(layer).resolve(mod);
                 assertThat(Files.isDirectory(pkg))
-                        .as("package com.fu.pets.social.%s.%s exists", sub, layer)
+                        .as("package com.fu.pets.social.%s.%s exists", layer, mod)
                         .isTrue();
             }
         }

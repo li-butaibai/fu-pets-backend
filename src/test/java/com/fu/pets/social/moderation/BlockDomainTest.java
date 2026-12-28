@@ -2,9 +2,9 @@ package com.fu.pets.social.moderation;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.moderation.domain.Block;
-import com.fu.pets.social.moderation.domain.BlockLevel;
-import com.fu.pets.social.moderation.domain.BlockStatus;
+import com.fu.pets.social.domain.moderation.Block;
+import com.fu.pets.social.domain.moderation.BlockLevel;
+import com.fu.pets.social.domain.moderation.BlockStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

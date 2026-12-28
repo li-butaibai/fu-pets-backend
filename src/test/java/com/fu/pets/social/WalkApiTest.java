@@ -1,7 +1,7 @@
 package com.fu.pets.social;
 
 import com.fu.pets.identity.application.port.in.TokenService;
-import com.fu.pets.social.walk.application.port.in.WalkUseCase;
+import com.fu.pets.social.application.walk.port.in.WalkUseCase;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

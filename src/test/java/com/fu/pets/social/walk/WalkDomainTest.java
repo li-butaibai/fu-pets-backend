@@ -2,10 +2,10 @@ package com.fu.pets.social.walk;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.walk.domain.WalkInvitation;
-import com.fu.pets.social.walk.domain.WalkSignup;
-import com.fu.pets.social.walk.domain.WalkSignupStatus;
-import com.fu.pets.social.walk.domain.WalkStatus;
+import com.fu.pets.social.domain.walk.WalkInvitation;
+import com.fu.pets.social.domain.walk.WalkSignup;
+import com.fu.pets.social.domain.walk.WalkSignupStatus;
+import com.fu.pets.social.domain.walk.WalkStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

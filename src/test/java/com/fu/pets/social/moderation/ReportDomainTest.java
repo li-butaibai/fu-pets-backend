@@ -2,10 +2,10 @@ package com.fu.pets.social.moderation;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.moderation.domain.Report;
-import com.fu.pets.social.moderation.domain.ReportResolution;
-import com.fu.pets.social.moderation.domain.ReportStatus;
-import com.fu.pets.social.moderation.domain.ReportTargetType;
+import com.fu.pets.social.domain.moderation.Report;
+import com.fu.pets.social.domain.moderation.ReportResolution;
+import com.fu.pets.social.domain.moderation.ReportStatus;
+import com.fu.pets.social.domain.moderation.ReportTargetType;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

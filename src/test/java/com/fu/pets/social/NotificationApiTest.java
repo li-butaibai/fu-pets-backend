@@ -2,7 +2,7 @@ package com.fu.pets.social;
 
 import com.fu.pets.identity.application.port.in.TokenService;
 import com.fu.pets.social.common.NotificationType;
-import com.fu.pets.social.notification.application.port.in.NotificationWriter;
+import com.fu.pets.social.application.notification.port.in.NotificationWriter;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

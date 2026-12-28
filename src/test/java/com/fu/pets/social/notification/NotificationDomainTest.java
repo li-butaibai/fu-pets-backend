@@ -3,7 +3,7 @@ package com.fu.pets.social.notification;
 import com.fu.pets.social.common.NotificationType;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.notification.domain.Notification;
+import com.fu.pets.social.domain.notification.Notification;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

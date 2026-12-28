@@ -2,9 +2,9 @@ package com.fu.pets.social.pet;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.pet.domain.Pet;
-import com.fu.pets.social.pet.domain.PetDraft;
-import com.fu.pets.social.pet.domain.PetStatus;
+import com.fu.pets.social.domain.pet.Pet;
+import com.fu.pets.social.domain.pet.PetDraft;
+import com.fu.pets.social.domain.pet.PetStatus;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

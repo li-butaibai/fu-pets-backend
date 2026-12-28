@@ -1,9 +1,9 @@
 package com.fu.pets.social.hall;
 
-import com.fu.pets.social.hall.domain.InterestProfile;
-import com.fu.pets.social.hall.domain.RecommendationCandidate;
-import com.fu.pets.social.hall.domain.RecommendationItem;
-import com.fu.pets.social.hall.domain.RecommendationScorer;
+import com.fu.pets.social.domain.hall.InterestProfile;
+import com.fu.pets.social.domain.hall.RecommendationCandidate;
+import com.fu.pets.social.domain.hall.RecommendationItem;
+import com.fu.pets.social.domain.hall.RecommendationScorer;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

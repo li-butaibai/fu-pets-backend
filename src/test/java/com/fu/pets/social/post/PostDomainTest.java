@@ -2,11 +2,11 @@ package com.fu.pets.social.post;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.post.domain.Comment;
-import com.fu.pets.social.post.domain.Post;
-import com.fu.pets.social.post.domain.PostLike;
-import com.fu.pets.social.post.domain.PostStatus;
-import com.fu.pets.social.post.domain.Visibility;
+import com.fu.pets.social.domain.post.Comment;
+import com.fu.pets.social.domain.post.Post;
+import com.fu.pets.social.domain.post.PostLike;
+import com.fu.pets.social.domain.post.PostStatus;
+import com.fu.pets.social.domain.post.Visibility;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -2,8 +2,8 @@ package com.fu.pets.social.hall;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.hall.domain.ChannelSubscription;
-import com.fu.pets.social.hall.domain.SubscriptionStatus;
+import com.fu.pets.social.domain.hall.ChannelSubscription;
+import com.fu.pets.social.domain.hall.SubscriptionStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

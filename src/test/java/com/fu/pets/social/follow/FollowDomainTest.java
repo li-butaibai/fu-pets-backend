@@ -2,8 +2,8 @@ package com.fu.pets.social.follow;
 
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.follow.domain.Follow;
-import com.fu.pets.social.follow.domain.FollowStatus;
+import com.fu.pets.social.domain.follow.Follow;
+import com.fu.pets.social.domain.follow.FollowStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

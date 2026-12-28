@@ -3,7 +3,7 @@ package com.fu.pets.social;
 import com.fu.pets.identity.application.port.in.TokenService;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
-import com.fu.pets.social.moderation.application.port.in.BlockGuard;
+import com.fu.pets.social.application.moderation.port.in.BlockGuard;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
