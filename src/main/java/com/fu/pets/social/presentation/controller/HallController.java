@@ -44,13 +44,14 @@ public class HallController {
     }
 
     @GetMapping("/feed/channel/{species}")
-    public List<PostResponse> speciesFeed(@PathVariable String species) {
-        return hallUseCase.speciesFeed(species).stream().map(PostMapper::toResponse).toList();
+    public List<PostResponse> speciesFeed(@PathVariable String species,
+                                          @RequestParam(required = false) Long petId) {
+        return hallUseCase.speciesFeed(species, petId).stream().map(PostMapper::toResponse).toList();
     }
 
     @GetMapping("/feed/recommend")
-    public List<PostResponse> recommendFeed() {
-        return hallUseCase.recommendFeed(currentUserId()).stream().map(PostMapper::toResponse).toList();
+    public List<PostResponse> recommendFeed(@RequestParam(required = false) Long petId) {
+        return hallUseCase.recommendFeed(currentUserId(), petId).stream().map(PostMapper::toResponse).toList();
     }
 
     @PostMapping("/channel-subscriptions/{species}")

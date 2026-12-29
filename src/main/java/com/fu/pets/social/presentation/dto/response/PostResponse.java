@@ -15,5 +15,7 @@ public record PostResponse(
         String status,
         int likeCount,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        boolean liked,
+        boolean followed) {
 }

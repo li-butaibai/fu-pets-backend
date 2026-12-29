@@ -15,7 +15,7 @@ public interface PostUseCase {
 
     PostView publish(Long userId, Long authorPetId, String text, List<String> photos, String visibility);
 
-    PostView getPost(Long postId);
+    PostView getPost(Long postId, Long petId);
 
     /**
      * Non-deleted comments of a visible post (top-level comments and one-level replies), ordered by

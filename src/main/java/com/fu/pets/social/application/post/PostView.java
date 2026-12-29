@@ -15,5 +15,16 @@ public record PostView(
         String status,
         int likeCount,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        boolean liked,
+        boolean followed) {
+
+    /**
+     * Returns a copy of this view with the per-current-pet interaction flags filled in. The flags
+     * default to {@code false} for views that are not enriched with a current pet.
+     */
+    public PostView withInteraction(boolean liked, boolean followed) {
+        return new PostView(id, authorPetId, text, photos, visibility, status, likeCount, createdAt,
+                updatedAt, liked, followed);
+    }
 }

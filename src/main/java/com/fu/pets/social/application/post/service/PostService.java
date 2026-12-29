@@ -5,6 +5,7 @@ import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.application.moderation.port.in.BlockGuard;
 import com.fu.pets.social.application.notification.port.in.NotificationWriter;
+import com.fu.pets.social.application.follow.port.in.FollowQuery;
 import com.fu.pets.social.application.pet.port.in.PetQuery;
 import com.fu.pets.social.application.post.CommentView;
 import com.fu.pets.social.application.post.LikeView;
@@ -47,6 +48,7 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
     private final CommentRepository commentRepository;
     private final PostLikeRepository postLikeRepository;
     private final PetQuery petQuery;
+    private final FollowQuery followQuery;
     private final BlockGuard blockGuard;
     private final NotificationWriter notificationWriter;
 
@@ -54,12 +56,14 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
                        CommentRepository commentRepository,
                        PostLikeRepository postLikeRepository,
                        PetQuery petQuery,
+                       FollowQuery followQuery,
                        BlockGuard blockGuard,
                        NotificationWriter notificationWriter) {
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.postLikeRepository = postLikeRepository;
         this.petQuery = petQuery;
+        this.followQuery = followQuery;
         this.blockGuard = blockGuard;
         this.notificationWriter = notificationWriter;
     }
@@ -74,8 +78,9 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
 
     @Override
     @Transactional(readOnly = true)
-    public PostView getPost(Long postId) {
-        return toView(requireVisiblePost(postId));
+    public PostView getPost(Long postId, Long petId) {
+        Post post = requireVisiblePost(postId);
+        return toView(post, isLiked(postId, petId), isFollowed(post.getAuthorPetId(), petId));
     }
 
     @Override
@@ -131,6 +136,15 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
         return postRepository.findById(postId)
                 .filter(post -> !post.isDeleted())
                 .flatMap(post -> petQuery.findOwnerId(post.getAuthorPetId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> listLikedPostIds(Long petId) {
+        if (petId == null) {
+            return List.of();
+        }
+        return postLikeRepository.findPostIdsByPetIdIn(List.of(petId));
     }
 
     @Override
@@ -276,6 +290,10 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
     }
 
     private PostView toView(Post post) {
+        return toView(post, false, false);
+    }
+
+    private PostView toView(Post post, boolean liked, boolean followed) {
         return new PostView(
                 post.getId(),
                 post.getAuthorPetId(),
@@ -285,7 +303,17 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
                 post.getStatus().name(),
                 post.getLikeCount(),
                 post.getCreatedAt(),
-                post.getUpdatedAt());
+                post.getUpdatedAt(),
+                liked,
+                followed);
+    }
+
+    private boolean isLiked(Long postId, Long petId) {
+        return petId != null && postLikeRepository.exists(postId, petId);
+    }
+
+    private boolean isFollowed(Long authorPetId, Long petId) {
+        return petId != null && followQuery.listFollowingPetIds(petId).contains(authorPetId);
     }
 
     private CommentView toView(Comment comment) {

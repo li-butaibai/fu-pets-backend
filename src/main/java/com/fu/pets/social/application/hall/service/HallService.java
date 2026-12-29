@@ -98,20 +98,20 @@ public class HallService implements HallUseCase {
     public List<PostView> followFeed(Long userId, Long petId) {
         requireOwnedPet(userId, petId);
         List<Long> followingIds = followQuery.listFollowingPetIds(petId);
-        return postQuery.listFeedPosts(followingIds, List.of("PUBLIC", "FOLLOWERS"));
+        return enrich(postQuery.listFeedPosts(followingIds, List.of("PUBLIC", "FOLLOWERS")), petId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<PostView> speciesFeed(String species) {
+    public List<PostView> speciesFeed(String species, Long petId) {
         String canonical = parseSpecies(species).name();
         List<Long> petIds = petQuery.findPetIdsBySpecies(canonical);
-        return postQuery.listFeedPosts(petIds, List.of("PUBLIC"));
+        return enrich(postQuery.listFeedPosts(petIds, List.of("PUBLIC")), petId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<PostView> recommendFeed(Long userId) {
+    public List<PostView> recommendFeed(Long userId, Long petId) {
         // Account-level interest signals.
         List<PetView> myPets = petUseCase.listMyPets(userId);
         Set<String> ownedSpecies = myPets.stream().map(PetView::species).collect(Collectors.toSet());
@@ -123,8 +123,8 @@ public class HallService implements HallUseCase {
 
         // Pets the user has followed across all owned pets (account-level "关注").
         Set<Long> followedPetIds = new LinkedHashSet<>();
-        for (Long petId : ownedPetIds) {
-            followedPetIds.addAll(followQuery.listFollowingPetIds(petId));
+        for (Long ownedPetId : ownedPetIds) {
+            followedPetIds.addAll(followQuery.listFollowingPetIds(ownedPetId));
         }
 
         // All NORMAL pets per species; also used to resolve a pet id to its canonical species.
@@ -190,7 +190,20 @@ public class HallService implements HallUseCase {
                 result.add(view);
             }
         }
-        return result;
+        return enrich(result, petId);
+    }
+
+    private List<PostView> enrich(List<PostView> posts, Long petId) {
+        if (petId == null || posts.isEmpty()) {
+            return posts;
+        }
+        Set<Long> likedPostIds = new LinkedHashSet<>(postQuery.listLikedPostIds(petId));
+        Set<Long> followedPetIds = new LinkedHashSet<>(followQuery.listFollowingPetIds(petId));
+        return posts.stream()
+                .map(post -> post.withInteraction(
+                        likedPostIds.contains(post.id()),
+                        followedPetIds.contains(post.authorPetId())))
+                .toList();
     }
 
     private Set<String> mainInterestSpecies(Set<String> owned, Set<String> subscribed, Set<String> interaction) {

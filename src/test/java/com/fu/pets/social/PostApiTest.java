@@ -68,6 +68,10 @@ class PostApiTest {
 
     @AfterEach
     void cleanup() {
+        jdbcTemplate.update("DELETE FROM follow WHERE follower_pet_id IN "
+                        + "(SELECT id FROM pet WHERE owner_id IN (?, ?)) "
+                        + "OR following_pet_id IN (SELECT id FROM pet WHERE owner_id IN (?, ?))",
+                ALICE_ID, BOB_ID, ALICE_ID, BOB_ID);
         jdbcTemplate.update("DELETE FROM post_like WHERE pet_id IN (SELECT id FROM pet WHERE owner_id IN (?, ?))",
                 ALICE_ID, BOB_ID);
         jdbcTemplate.update("DELETE FROM post_comment WHERE parent_id IS NOT NULL "
@@ -252,6 +256,38 @@ class PostApiTest {
                 .andExpect(jsonPath("$.code").value(40001));
     }
 
+    // 详情 liked/followed（当前宠物由 petId 传参；无 petId 时均为 false）
+    @Test
+    void detailExposesLikedAndFollowedForCurrentPet() throws Exception {
+        Long authorPet = createPet(aliceToken, "旺财");
+        Long postId = createPost(aliceToken, authorPet, "你好", null, "PUBLIC");
+        Long actorPet = createPet(bobToken, "豆豆");
+
+        // 无 petId：liked/followed 均为 false
+        mockMvc.perform(get("/api/posts/" + postId)
+                        .header("Authorization", "Bearer " + bobToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.liked").value(false))
+                .andExpect(jsonPath("$.data.followed").value(false));
+
+        // bob 关注 alice + 点赞后：带 petId 返回 liked=true、followed=true
+        follow(bobToken, actorPet, authorPet);
+        mockMvc.perform(post("/api/posts/" + postId + "/like")
+                        .header("Authorization", "Bearer " + bobToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("petId", actorPet))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/posts/" + postId)
+                        .param("petId", String.valueOf(actorPet))
+                        .header("Authorization", "Bearer " + bobToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.liked").value(true))
+                .andExpect(jsonPath("$.data.followed").value(true));
+    }
+
     // T12 — ownership, existence and reply-depth failure branches
     @Test
     void failureBranchesOwnershipExistenceAndReplyDepth() throws Exception {
@@ -327,6 +363,15 @@ class PostApiTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andReturn();
         return JsonPath.<Number>read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.data.id").longValue();
+    }
+
+    private void follow(String token, Long followerPetId, Long targetPetId) throws Exception {
+        mockMvc.perform(post("/api/pets/" + targetPetId + "/follow")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("petId", followerPetId))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
     }
 
     private Long comment(String token, Long petId, Long postId, String content) throws Exception {

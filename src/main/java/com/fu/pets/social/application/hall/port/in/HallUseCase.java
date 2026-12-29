@@ -16,13 +16,13 @@ public interface HallUseCase {
 
     List<PostView> followFeed(Long userId, Long petId);
 
-    List<PostView> speciesFeed(String species);
+    List<PostView> speciesFeed(String species, Long petId);
 
     /**
      * The account-level recommend feed: candidates scored by interest + freshness + heat and reordered
      * for diversity. See {@code RecommendationScorer} for the approved scoring rules.
      */
-    List<PostView> recommendFeed(Long userId);
+    List<PostView> recommendFeed(Long userId, Long petId);
 
     void subscribe(Long userId, String species);
 

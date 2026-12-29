@@ -21,6 +21,8 @@ public final class PostMapper {
                 view.status(),
                 view.likeCount(),
                 view.createdAt(),
-                view.updatedAt());
+                view.updatedAt(),
+                view.liked(),
+                view.followed());
     }
 }

@@ -28,4 +28,10 @@ public interface PostQuery {
      * comments), used by the recommend interaction-history signal.
      */
     List<Long> listInteractedAuthorPetIds(List<Long> petIds);
+
+    /**
+     * Distinct post ids the given pet has liked, used to fill the per-current-pet {@code liked}
+     * flag on feed and detail responses.
+     */
+    List<Long> listLikedPostIds(Long petId);
 }

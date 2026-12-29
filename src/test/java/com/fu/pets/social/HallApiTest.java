@@ -163,6 +163,55 @@ class HallApiTest {
                 .andExpect(jsonPath("$.data[1].visibility").value("PUBLIC"));
     }
 
+    // liked/followed enrichment on feed items（大厅卡片点赞/关注高亮）
+    @Test
+    void feedItemsExposeLikedAndFollowedForCurrentPet() throws Exception {
+        Long alicePet = createPet(aliceToken, "DOG", "旺财");
+        Long bobPet = createPet(bobToken, "DOG", "小咪");
+        follow(aliceToken, alicePet, bobPet);
+        Long postId = createPost(bobToken, bobPet, "公开动态", "PUBLIC");
+        like(aliceToken, alicePet, postId);
+
+        // 关注频道（本就带 petId）：已赞 + 已关注作者
+        mockMvc.perform(get("/api/feed/follow")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data[0].liked").value(true))
+                .andExpect(jsonPath("$.data[0].followed").value(true));
+
+        // 类型频道：无 petId 时 liked/followed 均为 false
+        mockMvc.perform(get("/api/feed/channel/DOG")
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].liked").value(false))
+                .andExpect(jsonPath("$.data[0].followed").value(false));
+
+        // 类型频道带 petId：liked=true、followed=true
+        mockMvc.perform(get("/api/feed/channel/DOG")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].liked").value(true))
+                .andExpect(jsonPath("$.data[0].followed").value(true));
+
+        // 推荐频道：无 petId 时 liked/followed 均为 false
+        mockMvc.perform(get("/api/feed/recommend")
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].liked").value(false))
+                .andExpect(jsonPath("$.data[0].followed").value(false));
+
+        // 推荐频道带 petId：liked=true、followed=true
+        mockMvc.perform(get("/api/feed/recommend")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].liked").value(true))
+                .andExpect(jsonPath("$.data[0].followed").value(true));
+    }
+
     // T4 / AC3
     @Test
     void speciesFeedShowsOnlyThatSpeciesPublicPostsTimeDesc() throws Exception {
@@ -288,6 +337,15 @@ class HallApiTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("petId", followerPetId))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    private void like(String token, Long petId, Long postId) throws Exception {
+        mockMvc.perform(post("/api/posts/" + postId + "/like")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("petId", petId))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0));
     }
