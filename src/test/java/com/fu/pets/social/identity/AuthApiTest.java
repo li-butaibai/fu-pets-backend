@@ -146,7 +146,7 @@ class AuthApiTest {
                 .andExpect(jsonPath("$.data.nickname").value("管理员"))
                 .andExpect(jsonPath("$.data.roles", containsInAnyOrder("admin")))
                 .andExpect(jsonPath("$.data.permissions",
-                        hasItems("user:manage", "role:manage", "permission:manage", "item:read", "pet:read")));
+                        hasItems("user:manage", "role:manage", "permission:manage", "pet:read")));
     }
 
     // T7 / security constraint

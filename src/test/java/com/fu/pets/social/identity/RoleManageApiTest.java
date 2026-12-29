@@ -73,8 +73,8 @@ class RoleManageApiTest {
                 .findFirst()
                 .orElseThrow();
         List<Integer> adminPermissionIds = (List<Integer>) admin.get("permissionIds");
-        // admin holds the 5 identity permission points plus the 5 social ones seeded by V5
-        assertThat(adminPermissionIds).hasSize(10).contains(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        // admin holds the 4 identity permission points plus the 5 social ones seeded by V5
+        assertThat(adminPermissionIds).hasSize(9).contains(1, 2, 3, 5, 6, 7, 8, 9, 10);
     }
 
     // T2 / AC2
@@ -84,13 +84,13 @@ class RoleManageApiTest {
 
         mockMvc.perform(post("/api/roles").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"operator\",\"name\":\"运营\",\"permissionIds\":[4]}"))
+                        .content("{\"code\":\"operator\",\"name\":\"运营\",\"permissionIds\":[5]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.code").value("operator"))
                 .andExpect(jsonPath("$.data.name").value("运营"))
                 .andExpect(jsonPath("$.data.system").value(false))
-                .andExpect(jsonPath("$.data.permissionIds", hasItems(4)));
+                .andExpect(jsonPath("$.data.permissionIds", hasItems(5)));
 
         // duplicate code -> 40902
         mockMvc.perform(post("/api/roles").header("Authorization", "Bearer " + token)
@@ -111,20 +111,20 @@ class RoleManageApiTest {
     @Test
     void updateChangesNameAndPermissionsButCodeIsImmutable() throws Exception {
         String token = adminToken();
-        long id = createRole(token, "moderator", "版主", List.of(4L));
+        long id = createRole(token, "moderator", "版主", List.of(5L));
 
         mockMvc.perform(put("/api/roles/" + id).header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"版主改名\",\"permissionIds\":[5]}"))
+                        .content("{\"name\":\"版主改名\",\"permissionIds\":[6]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.name").value("版主改名"))
-                .andExpect(jsonPath("$.data.permissionIds", hasItems(5)));
+                .andExpect(jsonPath("$.data.permissionIds", hasItems(6)));
 
         // a code field smuggled into the body is ignored; code stays unchanged
         mockMvc.perform(put("/api/roles/" + id).header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"版主再改名\",\"permissionIds\":[5],\"code\":\"hacked\"}"))
+                        .content("{\"name\":\"版主再改名\",\"permissionIds\":[6],\"code\":\"hacked\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.code").value("moderator"));
@@ -143,7 +143,7 @@ class RoleManageApiTest {
 
         mockMvc.perform(put("/api/roles/" + adminRoleId).header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"改名\",\"permissionIds\":[1,2,3,4,5]}"))
+                        .content("{\"name\":\"改名\",\"permissionIds\":[1,2,3,5]}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(40907))
                 .andExpect(jsonPath("$.message").value("预置角色不可删除 / 改名"));
@@ -157,7 +157,7 @@ class RoleManageApiTest {
     @Test
     void deleteRejectsWhenRoleIsUsedByUser() throws Exception {
         String token = adminToken();
-        long id = createRole(token, "temprole", "临时角色", List.of(4L));
+        long id = createRole(token, "temprole", "临时角色", List.of(5L));
         jdbcTemplate.update("INSERT INTO user_role (user_id, role_id) VALUES (?, ?)", 1L, id);
 
         mockMvc.perform(delete("/api/roles/" + id).header("Authorization", "Bearer " + token))
@@ -170,7 +170,7 @@ class RoleManageApiTest {
     @Test
     void deleteRemovesUnusedRole() throws Exception {
         String token = adminToken();
-        long id = createRole(token, "temprole", "临时角色", List.of(4L));
+        long id = createRole(token, "temprole", "临时角色", List.of(5L));
 
         mockMvc.perform(delete("/api/roles/" + id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())

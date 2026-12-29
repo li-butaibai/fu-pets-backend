@@ -60,7 +60,7 @@ class PermissionManageApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data[*].code",
-                        hasItems("user:manage", "role:manage", "permission:manage", "item:read", "pet:read")));
+                        hasItems("user:manage", "role:manage", "permission:manage", "pet:read")));
     }
 
     // T2 / AC2
@@ -130,10 +130,10 @@ class PermissionManageApiTest {
     @Test
     void deleteRejectsWhenReferencedByRole() throws Exception {
         String token = adminToken();
-        Long itemReadId = jdbcTemplate.queryForObject(
-                "SELECT id FROM permission WHERE code = 'item:read'", Long.class);
+        Long petReadId = jdbcTemplate.queryForObject(
+                "SELECT id FROM permission WHERE code = 'pet:read'", Long.class);
 
-        mockMvc.perform(delete("/api/permissions/" + itemReadId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/permissions/" + petReadId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(40905))
                 .andExpect(jsonPath("$.message").value("该权限点仍被角色引用，禁止删除"));

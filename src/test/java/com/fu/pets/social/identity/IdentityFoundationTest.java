@@ -79,8 +79,8 @@ class IdentityFoundationTest {
     // T2 / AC2
     @Test
     void seedDataIsPresent() {
-        // identity seeds 5 permission points (V3); social adds 5 more (V5) -> 10 in total
-        assertThat(count("permission")).isEqualTo(10L);
+        // identity seeds 4 permission points (V3, item:read 已清理) ; social adds 5 more (V5) -> 9 in total
+        assertThat(count("permission")).isEqualTo(9L);
         assertThat(count("role")).isEqualTo(2L);
         assertThat(count("user_account")).isEqualTo(1L);
 
@@ -104,7 +104,7 @@ class IdentityFoundationTest {
     @Test
     void successResponseUsesUnifiedEnvelope() throws Exception {
         String token = tokenService.issueAccessToken(1L, "admin");
-        mockMvc.perform(get("/api/todos").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/permissions").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.message").value("ok"))
@@ -115,7 +115,7 @@ class IdentityFoundationTest {
     @Test
     void businessExceptionMapsToErrorEnvelope() throws Exception {
         String token = tokenService.issueAccessToken(1L, "admin");
-        mockMvc.perform(get("/api/todos/999999").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/users/999999").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(40401))
                 .andExpect(jsonPath("$.data").value(nullValue()));
@@ -124,7 +124,7 @@ class IdentityFoundationTest {
     // T5 / AC5
     @Test
     void missingTokenReturns401() throws Exception {
-        mockMvc.perform(get("/api/todos"))
+        mockMvc.perform(get("/api/permissions"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(40101));
     }
@@ -145,7 +145,7 @@ class IdentityFoundationTest {
             var authorities = SecurityContextHolder.getContext().getAuthentication().getAuthorities();
             assertThat(authorities)
                     .extracting(GrantedAuthority::getAuthority)
-                    .contains("user:manage", "role:manage", "permission:manage", "item:read", "pet:read");
+                    .contains("user:manage", "role:manage", "permission:manage", "pet:read");
         } finally {
             SecurityContextHolder.clearContext();
         }

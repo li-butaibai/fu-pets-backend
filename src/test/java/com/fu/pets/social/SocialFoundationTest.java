@@ -72,7 +72,7 @@ class SocialFoundationTest {
     // T3 / 技术约束
     @Test
     void socialPermissionSeedIsPresentAndAssignedToPresetRoles() {
-        assertThat(count("permission")).isEqualTo(10L);
+        assertThat(count("permission")).isEqualTo(9L);
         assertThat(count("role")).isEqualTo(2L);
 
         List<String> socialCodes = List.of("hall:read", "walk:read", "me:read", "admin:pet:read", "admin:walk:read");

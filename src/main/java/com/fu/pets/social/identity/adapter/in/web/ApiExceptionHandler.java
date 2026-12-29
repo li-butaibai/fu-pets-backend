@@ -17,7 +17,6 @@ import com.fu.pets.social.identity.domain.UnauthorizedException;
 import com.fu.pets.social.identity.domain.UserNotFoundException;
 import com.fu.pets.social.identity.domain.UsernameConflictException;
 import com.fu.pets.social.identity.domain.UsernameImmutableException;
-import com.fu.pets.social.todo.domain.TodoNotFoundException;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import org.slf4j.Logger;
@@ -151,11 +150,6 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
         return build(ApiErrorCode.ACCESS_DENIED, ApiErrorCode.ACCESS_DENIED.defaultMessage());
-    }
-
-    @ExceptionHandler(TodoNotFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNotFound(TodoNotFoundException ex) {
-        return build(ApiErrorCode.NOT_FOUND, ApiErrorCode.NOT_FOUND.defaultMessage());
     }
 
     @ExceptionHandler(SocialException.class)

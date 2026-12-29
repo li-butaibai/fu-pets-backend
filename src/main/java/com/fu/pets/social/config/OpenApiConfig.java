@@ -13,6 +13,6 @@ public class OpenApiConfig {
         return new OpenAPI().info(new Info()
                 .title("fu-pets-backend API")
                 .version("0.0.1")
-                .description("Sample Todo CRUD API (hexagonal architecture)"));
+                .description("宠物社交平台后端 API（layer-first 分层架构）"));
     }
 }
