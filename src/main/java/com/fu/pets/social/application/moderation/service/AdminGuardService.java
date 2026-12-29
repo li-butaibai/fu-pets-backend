@@ -1,6 +1,6 @@
 package com.fu.pets.social.application.moderation.service;
 
-import com.fu.pets.identity.application.port.out.UserRepository;
+import com.fu.pets.social.identity.application.port.out.UserRepository;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.application.moderation.port.in.AdminGuard;

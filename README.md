@@ -96,19 +96,17 @@ curl -s -X DELETE localhost:8080/api/todos/1
 六边形架构（端口 / 适配器）：
 
 ```
-com.fu.pets
-├── FuPetsBackendApplication.java     # 入口
-├── config/                           # OpenApiConfig 等配置
-├── common/web/                       # GlobalExceptionHandler（ProblemDetail）
-└── todo/
-    ├── domain/                       # Todo 领域模型 + TodoNotFoundException
-    ├── application/
-    │   ├── port/in/                  # TodoUseCase（驱动端口 / 用例契约）
-    │   ├── port/out/                 # TodoRepository（被驱动端口 / 持久化契约）
-    │   └── service/                  # TodoService（用例实现）
-    └── adapter/
-        ├── in/web/                   # TodoController + DTO（REST 适配器）
-        └── out/persistence/          # TodoJpaEntity/Repository/PersistenceAdapter
+com.fu.pets.social
+├── FuPetsBackendApplication.java     # 入口（组件扫描根）
+├── config/                           # SecurityConfig / OpenApiConfig / WebConfig
+├── identity/                         # 账号鉴权上下文（feature-first 六边形：adapter.in/out + application + domain）
+├── todo/                             # 示例（feature-first 六边形）
+├── file/                             # 文件上传
+├── presentation/                     # 所有 Controller + DTO（layer-first）
+├── application/                      # 按 module 分包：UseCase + port.in/out
+├── domain/                           # 按 module 分包：聚合/实体/值对象
+├── infrastructure/                   # 按 module 分包：JPA 实体 + Repository 实现
+└── common/                           # 共享内核：枚举 / 错误码 / 图片上传
 ```
 
 依赖方向：`adapter → application → domain`，领域层不依赖任何框架。

@@ -1,6 +1,6 @@
 package com.fu.pets.social;
 
-import com.fu.pets.identity.application.port.in.TokenService;
+import com.fu.pets.social.identity.application.port.in.TokenService;
 import com.fu.pets.social.common.NotificationType;
 import com.fu.pets.social.application.notification.port.in.NotificationWriter;
 import com.jayway.jsonpath.JsonPath;

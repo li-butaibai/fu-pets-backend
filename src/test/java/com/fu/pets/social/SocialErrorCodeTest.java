@@ -1,7 +1,7 @@
 package com.fu.pets.social;
 
-import com.fu.pets.identity.adapter.in.web.ApiExceptionHandler;
-import com.fu.pets.identity.adapter.in.web.ApiResponse;
+import com.fu.pets.social.identity.adapter.in.web.ApiExceptionHandler;
+import com.fu.pets.social.identity.adapter.in.web.ApiResponse;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import org.junit.jupiter.api.Test;

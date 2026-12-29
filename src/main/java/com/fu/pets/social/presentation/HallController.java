@@ -1,6 +1,6 @@
 package com.fu.pets.social.presentation;
 
-import com.fu.pets.identity.adapter.in.web.ApiResponse;
+import com.fu.pets.social.identity.adapter.in.web.ApiResponse;
 import com.fu.pets.social.application.hall.port.in.HallUseCase;
 import com.fu.pets.social.presentation.PostResponse;
 import org.springframework.security.core.Authentication;

@@ -1,6 +1,6 @@
 package com.fu.pets.social;
 
-import com.fu.pets.identity.application.port.in.TokenService;
+import com.fu.pets.social.identity.application.port.in.TokenService;
 import tools.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;

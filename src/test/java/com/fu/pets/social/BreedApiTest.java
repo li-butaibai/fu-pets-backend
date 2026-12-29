@@ -1,6 +1,6 @@
 package com.fu.pets.social;
 
-import com.fu.pets.identity.application.port.in.TokenService;
+import com.fu.pets.social.identity.application.port.in.TokenService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

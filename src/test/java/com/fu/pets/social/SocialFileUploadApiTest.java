@@ -1,6 +1,6 @@
 package com.fu.pets.social;
 
-import com.fu.pets.identity.application.port.in.TokenService;
+import com.fu.pets.social.identity.application.port.in.TokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

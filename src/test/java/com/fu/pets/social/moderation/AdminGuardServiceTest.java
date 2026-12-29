@@ -1,9 +1,9 @@
 package com.fu.pets.social.moderation;
 
-import com.fu.pets.identity.application.UserSearchResult;
-import com.fu.pets.identity.application.port.out.UserRepository;
-import com.fu.pets.identity.domain.Role;
-import com.fu.pets.identity.domain.User;
+import com.fu.pets.social.identity.application.UserSearchResult;
+import com.fu.pets.social.identity.application.port.out.UserRepository;
+import com.fu.pets.social.identity.domain.Role;
+import com.fu.pets.social.identity.domain.User;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
 import com.fu.pets.social.application.moderation.port.in.AdminGuard;
