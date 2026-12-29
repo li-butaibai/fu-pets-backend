@@ -45,11 +45,12 @@ class SocialErrorCodeTest {
                 Map.entry(50006, HttpStatus.FORBIDDEN),
                 Map.entry(50007, HttpStatus.FORBIDDEN),
                 Map.entry(50008, HttpStatus.BAD_REQUEST),
+                Map.entry(50009, HttpStatus.BAD_REQUEST),
                 Map.entry(60001, HttpStatus.BAD_REQUEST),
                 Map.entry(60002, HttpStatus.CONFLICT),
                 Map.entry(70001, HttpStatus.FORBIDDEN)
         );
-        assertThat(SocialErrorCode.values()).hasSize(26);
+        assertThat(SocialErrorCode.values()).hasSize(27);
         for (var entry : expected.entrySet()) {
             SocialErrorCode code = SocialErrorCode.byCode(entry.getKey());
             assertThat(code).as("code %d exists", entry.getKey()).isNotNull();

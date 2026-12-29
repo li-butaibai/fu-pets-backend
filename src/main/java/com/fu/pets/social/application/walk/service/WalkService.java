@@ -78,7 +78,8 @@ public class WalkService implements WalkUseCase, WalkModeration, WalkQuery {
                 command.district(),
                 command.location(),
                 command.note(),
-                command.maxPets());
+                command.maxPets(),
+                LocalDateTime.now());
         walkRepository.save(walk);
         return toSummary(walk);
     }

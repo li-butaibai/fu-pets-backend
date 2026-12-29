@@ -36,6 +36,7 @@ public enum SocialErrorCode {
     WALK_NOT_INITIATOR(50006, HttpStatus.FORBIDDEN, "仅发起人可操作"),
     WALK_NOT_PARTICIPANT(50007, HttpStatus.FORBIDDEN, "仅参与者可操作"),
     WALK_REQUIRED_MISSING(50008, HttpStatus.BAD_REQUEST, "请填写日期时段与地点"),
+    WALK_TIME_NOT_FUTURE(50009, HttpStatus.BAD_REQUEST, "约遛时间必须在未来"),
 
     REPORT_TARGET_INVALID(60001, HttpStatus.BAD_REQUEST, "举报对象非法"),
     BLOCK_CONFLICT(60002, HttpStatus.CONFLICT, "已拉黑或对象不存在"),

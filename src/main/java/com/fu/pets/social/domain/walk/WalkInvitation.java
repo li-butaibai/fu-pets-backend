@@ -12,8 +12,8 @@ import java.util.Optional;
  * Walk invitation aggregate root. Owns the 7-state lifecycle plus its child entities (signups,
  * messages, check-ins). State invariants live here: dog-only is enforced by the application layer
  * (species lives in the pet subdomain); capacity, the check-in window and the legal transitions are
- * domain facts. Time-sensitive decisions (check-in window, expiry, no-show) take an explicit
- * {@code now} so unit tests can control the clock.
+ * domain facts. Time-sensitive decisions (future-time validation, check-in window, expiry, no-show)
+ * take an explicit {@code now} so unit tests can control the clock.
  */
 public class WalkInvitation {
 
@@ -39,12 +39,16 @@ public class WalkInvitation {
     }
 
     public static WalkInvitation create(Long initiatorPetId, LocalDateTime dateTime, String city,
-                                        String district, String location, String note, Integer maxPets) {
+                                        String district, String location, String note, Integer maxPets,
+                                        LocalDateTime now) {
         if (initiatorPetId == null) {
             throw new SocialException(SocialErrorCode.BAD_REQUEST);
         }
         if (dateTime == null || isBlank(city) || isBlank(district) || isBlank(location)) {
             throw new SocialException(SocialErrorCode.WALK_REQUIRED_MISSING);
+        }
+        if (!dateTime.isAfter(now)) {
+            throw new SocialException(SocialErrorCode.WALK_TIME_NOT_FUTURE);
         }
         int max = maxPets == null ? DEFAULT_MAX_PETS : maxPets;
         if (max > MAX_PETS) {
@@ -62,8 +66,8 @@ public class WalkInvitation {
         walk.note = blankToNull(note);
         walk.maxPets = max;
         walk.status = WalkStatus.RECRUITING;
-        walk.createdAt = LocalDateTime.now();
-        walk.updatedAt = walk.createdAt;
+        walk.createdAt = now;
+        walk.updatedAt = now;
         return walk;
     }
 

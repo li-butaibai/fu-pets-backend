@@ -123,6 +123,13 @@ class WalkApiTest {
         mockMvc.perform(post("/api/walks")
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(walkFields(dog, iso(LocalDateTime.now().minusMinutes(1)), 5))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(50009));
+
+        mockMvc.perform(post("/api/walks")
+                        .header("Authorization", "Bearer " + aliceToken)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(json(walkFields(dog, iso(LocalDateTime.now().plusHours(2)), 101))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(50002));
@@ -294,15 +301,14 @@ class WalkApiTest {
         Long aliceDog = createPet(aliceToken, "DOG", "旺财");
         Long bobDog = createPet(bobToken, "DOG", "小黄");
 
-        // RECRUITING with dateTime already reached -> EXPIRED
-        Long expired = createWalk(aliceToken, aliceDog, iso(LocalDateTime.now().minusHours(1)), 5);
+        // 发起已校验 dateTime 必须在未来，过期/爽约候选改用「定时推进」构造：未来时间发起，再推进到时间之后
+        Long expired = createWalk(aliceToken, aliceDog, iso(LocalDateTime.now().plusMinutes(30)), 5);
 
-        // SUCCESS with window closed -> NO_SHOW
-        Long noShow = createWalk(aliceToken, aliceDog, iso(LocalDateTime.now().minusHours(2)), 5);
+        Long noShow = createWalk(aliceToken, aliceDog, iso(LocalDateTime.now().plusMinutes(30)), 5);
         Long signupId = signup(bobToken, noShow, bobDog);
         confirm(aliceToken, noShow, signupId);
 
-        int changed = walkUseCase.advanceTimedStates(LocalDateTime.now());
+        int changed = walkUseCase.advanceTimedStates(LocalDateTime.now().plusDays(1));
         assertThat(changed).isEqualTo(2);
 
         mockMvc.perform(get("/api/walks/" + expired).header("Authorization", "Bearer " + aliceToken))

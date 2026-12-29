@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 class WalkDomainTest {
 
     private static final LocalDateTime BASE = LocalDateTime.of(2026, 12, 28, 15, 0);
+    /** 创建时的「当前时间」，早于 BASE，使既有用例的活动时间仍在未来。 */
+    private static final LocalDateTime NOW = BASE.minusDays(1);
     private static final long INITIATOR = 1L;
     private static final long DOG_A = 2L;
     private static final long DOG_B = 3L;
@@ -29,37 +31,49 @@ class WalkDomainTest {
     @Test
     void createRequiresMandatoryFields() {
         assertError(SocialErrorCode.WALK_REQUIRED_MISSING,
-                () -> WalkInvitation.create(INITIATOR, null, "北京", "朝阳区", "朝阳公园", null, 5));
+                () -> WalkInvitation.create(INITIATOR, null, "北京", "朝阳区", "朝阳公园", null, 5, NOW));
         assertError(SocialErrorCode.WALK_REQUIRED_MISSING,
-                () -> WalkInvitation.create(INITIATOR, BASE, null, "朝阳区", "朝阳公园", null, 5));
+                () -> WalkInvitation.create(INITIATOR, BASE, null, "朝阳区", "朝阳公园", null, 5, NOW));
         assertError(SocialErrorCode.WALK_REQUIRED_MISSING,
-                () -> WalkInvitation.create(INITIATOR, BASE, "北京", null, "朝阳公园", null, 5));
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", null, "朝阳公园", null, 5, NOW));
         assertError(SocialErrorCode.WALK_REQUIRED_MISSING,
-                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", null, null, 5));
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", null, null, 5, NOW));
         assertError(SocialErrorCode.BAD_REQUEST,
-                () -> WalkInvitation.create(null, BASE, "北京", "朝阳区", "朝阳公园", null, 5));
+                () -> WalkInvitation.create(null, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW));
     }
 
     // T1 / AC1 — scale limit
     @Test
     void createRejectsScaleOverLimitAndDefaultsWhenAbsent() {
         assertError(SocialErrorCode.WALK_SCALE_LIMIT,
-                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 101));
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 101, NOW));
         assertError(SocialErrorCode.BAD_REQUEST,
-                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 0));
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 0, NOW));
 
-        WalkInvitation defaulted = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, null);
+        WalkInvitation defaulted = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, null, NOW);
         assertThat(defaulted.getMaxPets()).isEqualTo(2);
         assertThat(defaulted.getStatus()).isEqualTo(WalkStatus.RECRUITING);
 
-        WalkInvitation atLimit = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 100);
+        WalkInvitation atLimit = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 100, NOW);
         assertThat(atLimit.getMaxPets()).isEqualTo(100);
+    }
+
+    // T1 / AC1 — dateTime must be strictly in the future (> now)
+    @Test
+    void createRequiresFutureDateTime() {
+        assertError(SocialErrorCode.WALK_TIME_NOT_FUTURE,
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, BASE));
+        assertError(SocialErrorCode.WALK_TIME_NOT_FUTURE,
+                () -> WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, BASE.plusMinutes(1)));
+
+        WalkInvitation future = WalkInvitation.create(INITIATOR, BASE.plusMinutes(1), "北京", "朝阳区", "朝阳公园", null, 5, BASE);
+        assertThat(future.getStatus()).isEqualTo(WalkStatus.RECRUITING);
     }
 
     // T2 / AC2 — signup moves RECRUITING -> PENDING_CONFIRM and multiple signups are allowed
     @Test
     void signupMovesToPendingConfirmAndAllowsMultiple() {
-        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
 
         WalkSignup first = walk.signup(DOG_A);
         assertThat(first.getStatus()).isEqualTo(WalkSignupStatus.SIGNED);
@@ -73,7 +87,7 @@ class WalkDomainTest {
     // T2 / AC2 — full signup rejected
     @Test
     void signupIsRejectedWhenFull() {
-        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 1);
+        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 1, NOW);
         walk.signup(DOG_A);
         assertError(SocialErrorCode.WALK_FULL, () -> walk.signup(DOG_B));
     }
@@ -93,7 +107,7 @@ class WalkDomainTest {
     // T2 — illegal state transitions
     @Test
     void illegalTransitionsAreRejected() {
-        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
         assertError(SocialErrorCode.WALK_STATE_INVALID, () -> recruiting.confirmSignup(1L));
         assertError(SocialErrorCode.WALK_STATE_INVALID, () -> recruiting.checkin(INITIATOR, BASE));
         assertError(SocialErrorCode.WALK_STATE_INVALID, () -> recruiting.withdrawSignup(1L));
@@ -140,7 +154,7 @@ class WalkDomainTest {
     // T3 / AC5 — cancel from open states, terminal states rejected
     @Test
     void cancelFromOpenStates() {
-        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
         recruiting.cancel();
         assertThat(recruiting.getStatus()).isEqualTo(WalkStatus.CANCELLED);
 
@@ -158,7 +172,7 @@ class WalkDomainTest {
     // T4 / AC7 — timed advance
     @Test
     void expireWhenTimeReachedWithoutGroup() {
-        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation recruiting = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
         assertThat(recruiting.expireIfTimedOut(BASE.minusMinutes(1))).isFalse();
         assertThat(recruiting.expireIfTimedOut(BASE)).isTrue();
         assertThat(recruiting.getStatus()).isEqualTo(WalkStatus.EXPIRED);
@@ -189,14 +203,14 @@ class WalkDomainTest {
     // S10 / 举报下架 — moderation sets OFFLINE (an 8th state outside the 7-state lifecycle)
     @Test
     void markOfflineSetsOfflineStatus() {
-        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
         walk.markOffline();
 
         assertThat(walk.getStatus()).isEqualTo(WalkStatus.OFFLINE);
     }
 
     private WalkInvitation walkWithOneSignup() {
-        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5);
+        WalkInvitation walk = WalkInvitation.create(INITIATOR, BASE, "北京", "朝阳区", "朝阳公园", null, 5, NOW);
         walk.signup(DOG_A);
         walk.getSignups().get(0).setId(10L);
         return walk;
