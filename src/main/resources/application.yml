@@ -9,8 +9,10 @@ spring:
     name: fu-pets-backend
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 2MB
+      # Container headroom above the 2MB business limit so the upload services (identity avatar and
+      # social images) do their own size validation and return their context-specific error codes.
+      max-file-size: 10MB
+      max-request-size: 20MB
   datasource:
     url: jdbc:mysql://localhost:3307/fu_pets_backend
     username: app

@@ -1,0 +1,33 @@
+package com.fu.pets.social.presentation.controller;
+
+import com.fu.pets.social.application.breed.port.in.BreedQuery;
+import com.fu.pets.social.presentation.dto.response.BreedResponse;
+import com.fu.pets.social.presentation.mapper.BreedMapper;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * Authenticated read endpoint for the breed master data. Without {@code species} it returns all
+ * breeds; with a {@code species} it returns that species' breeds.
+ */
+@RestController
+@RequestMapping("/api/breeds")
+public class BreedController {
+
+    private final BreedQuery breedQuery;
+
+    public BreedController(BreedQuery breedQuery) {
+        this.breedQuery = breedQuery;
+    }
+
+    @GetMapping
+    public List<BreedResponse> breeds(@RequestParam(required = false) String species) {
+        return breedQuery.listBySpecies(species).stream()
+                .map(BreedMapper::toResponse)
+                .toList();
+    }
+}
