@@ -107,7 +107,7 @@ class SocialFileUploadApiTest {
                 .andExpect(jsonPath("$.code").value(20003));
     }
 
-    // 复用 identity 鉴权：未登录调用走 identity 的 401 信封（40101），而不是社交 10001
+    // 复用 identity 鉴权：未登录调用走 identity 的 401 信封（40101），而不是社交错误码
     @Test
     void missingTokenIsRejectedByIdentityAuth() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", PNG_BYTES);

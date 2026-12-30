@@ -151,6 +151,19 @@ class WalkDomainTest {
         assertThat(success.getStatus()).isEqualTo(WalkStatus.RECRUITING);
     }
 
+    // 已签到参与者不可撤回（50005），且状态机不被污染
+    @Test
+    void withdrawRejectsCheckedInParticipant() {
+        WalkInvitation walk = successWalk();
+        walk.checkin(DOG_A, BASE);
+
+        assertThat(walk.isCheckedIn(DOG_A)).isTrue();
+        assertError(SocialErrorCode.WALK_STATE_INVALID, () -> walk.withdrawSignup(signupId(walk, DOG_A)));
+
+        assertThat(walk.getStatus()).isEqualTo(WalkStatus.SUCCESS);
+        assertThat(walk.getSignups().get(0).getStatus()).isEqualTo(WalkSignupStatus.CONFIRMED);
+    }
+
     // T3 / AC5 — cancel from open states, terminal states rejected
     @Test
     void cancelFromOpenStates() {

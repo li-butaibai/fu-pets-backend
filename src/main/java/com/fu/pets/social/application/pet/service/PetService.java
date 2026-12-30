@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -107,6 +108,17 @@ public class PetService implements PetUseCase, PetQuery, PetModeration {
     public List<Long> findPetIdsBySpecies(String species) {
         Species parsed = parseSpecies(species);
         return petRepository.findBySpeciesAndStatus(parsed, PetStatus.NORMAL).stream()
+                .map(Pet::getId)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> filterNormalPetIds(Collection<Long> petIds) {
+        if (petIds == null || petIds.isEmpty()) {
+            return List.of();
+        }
+        return petRepository.findByIdInAndStatus(petIds, PetStatus.NORMAL).stream()
                 .map(Pet::getId)
                 .toList();
     }

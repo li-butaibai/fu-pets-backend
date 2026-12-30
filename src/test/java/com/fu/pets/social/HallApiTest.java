@@ -163,6 +163,42 @@ class HallApiTest {
                 .andExpect(jsonPath("$.data[1].visibility").value("PUBLIC"));
     }
 
+    // 被下架(OFFLINE)/已删除(DELETED)宠物名下的动态不出现在关注流
+    @Test
+    void followFeedHidesPostsOfOfflineOrDeletedPets() throws Exception {
+        Long alicePet = createPet(aliceToken, "DOG", "旺财");
+        Long bobPet = createPet(bobToken, "DOG", "小咪");
+        follow(aliceToken, alicePet, bobPet);
+        createPost(bobToken, bobPet, "正常动态", "PUBLIC");
+
+        mockMvc.perform(get("/api/feed/follow")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
+
+        jdbcTemplate.update("UPDATE pet SET status = 'OFFLINE' WHERE id = ?", bobPet);
+        mockMvc.perform(get("/api/feed/follow")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0));
+
+        jdbcTemplate.update("UPDATE pet SET status = 'NORMAL' WHERE id = ?", bobPet);
+        mockMvc.perform(get("/api/feed/follow")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
+
+        jdbcTemplate.update("UPDATE pet SET status = 'DELETED' WHERE id = ?", bobPet);
+        mockMvc.perform(get("/api/feed/follow")
+                        .param("petId", String.valueOf(alicePet))
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
     // liked/followed enrichment on feed items（大厅卡片点赞/关注高亮）
     @Test
     void feedItemsExposeLikedAndFollowedForCurrentPet() throws Exception {

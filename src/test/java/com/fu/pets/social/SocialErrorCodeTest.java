@@ -22,7 +22,6 @@ class SocialErrorCodeTest {
     @Test
     void errorCodesMatchTechnicalDesign() {
         Map<Integer, HttpStatus> expected = Map.ofEntries(
-                Map.entry(10001, HttpStatus.UNAUTHORIZED),
                 Map.entry(10002, HttpStatus.FORBIDDEN),
                 Map.entry(10003, HttpStatus.NOT_FOUND),
                 Map.entry(10004, HttpStatus.BAD_REQUEST),
@@ -50,7 +49,7 @@ class SocialErrorCodeTest {
                 Map.entry(60002, HttpStatus.CONFLICT),
                 Map.entry(70001, HttpStatus.FORBIDDEN)
         );
-        assertThat(SocialErrorCode.values()).hasSize(27);
+        assertThat(SocialErrorCode.values()).hasSize(26);
         for (var entry : expected.entrySet()) {
             SocialErrorCode code = SocialErrorCode.byCode(entry.getKey());
             assertThat(code).as("code %d exists", entry.getKey()).isNotNull();
