@@ -130,6 +130,9 @@ public class WalkInvitation {
     public void withdrawSignup(Long signupId) {
         requireStateIn(WalkStatus.PENDING_CONFIRM, WalkStatus.SUCCESS);
         WalkSignup signup = requireSignup(signupId);
+        if (isCheckedIn(signup.getPetId())) {
+            throw new SocialException(SocialErrorCode.WALK_STATE_INVALID);
+        }
         signup.withdraw();
         if (this.status == WalkStatus.SUCCESS || !hasActiveSignups()) {
             this.status = WalkStatus.RECRUITING;

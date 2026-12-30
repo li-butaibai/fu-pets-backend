@@ -6,6 +6,7 @@ import com.fu.pets.social.domain.pet.PetStatus;
 import com.fu.pets.social.domain.pet.Species;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,6 +53,14 @@ public class PetPersistenceAdapter implements PetRepository {
     @Override
     public List<Pet> findBySpeciesAndStatus(Species species, PetStatus status) {
         return petJpaRepository.findBySpeciesAndStatus(species, status).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public List<Pet> findByIdInAndStatus(Collection<Long> ids, PetStatus status) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return petJpaRepository.findByIdInAndStatus(ids, status).stream().map(this::toDomain).toList();
     }
 
     private Pet toDomain(PetJpaEntity entity) {

@@ -98,9 +98,13 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
         if (authorPetIds == null || authorPetIds.isEmpty()) {
             return List.of();
         }
+        List<Long> normalAuthorPetIds = petQuery.filterNormalPetIds(authorPetIds);
+        if (normalAuthorPetIds.isEmpty()) {
+            return List.of();
+        }
         Set<Visibility> parsed = parseVisibilities(visibilities);
         return postRepository.findByAuthorPetIdInAndStatusAndVisibilityInOrderByCreatedAtDesc(
-                        authorPetIds, PostStatus.NORMAL, parsed)
+                        normalAuthorPetIds, PostStatus.NORMAL, parsed)
                 .stream()
                 .map(this::toView)
                 .toList();
@@ -170,7 +174,7 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
     @Transactional
     public LikeView toggleLike(Long userId, Long petId, Long postId) {
         requireOwnedPet(userId, petId);
-        Post post = requirePost(postId);
+        Post post = requireVisiblePost(postId);
         requireNotBlockedByAuthor(post, petId);
         if (postLikeRepository.exists(postId, petId)) {
             postLikeRepository.delete(postId, petId);
@@ -189,7 +193,7 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
     @Transactional
     public CommentView comment(Long userId, Long petId, Long postId, String content) {
         requireOwnedPet(userId, petId);
-        Post post = requirePost(postId);
+        Post post = requireVisiblePost(postId);
         requireNotBlockedByAuthor(post, petId);
         Comment comment = Comment.create(postId, petId, null, content);
         CommentView view = toView(commentRepository.save(comment));
@@ -207,7 +211,7 @@ public class PostService implements PostUseCase, PostQuery, PostModeration {
         if (parent.isReply()) {
             throw new SocialException(SocialErrorCode.BAD_REQUEST);
         }
-        Post post = requirePost(parent.getPostId());
+        Post post = requireVisiblePost(parent.getPostId());
         requireNotBlockedByAuthor(post, petId);
         Comment reply = Comment.create(post.getId(), petId, parent.getId(), content);
         CommentView view = toView(commentRepository.save(reply));

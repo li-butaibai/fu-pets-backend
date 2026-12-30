@@ -256,6 +256,30 @@ class PostApiTest {
                 .andExpect(jsonPath("$.code").value(40001));
     }
 
+    // 已下架(OFFLINE)动态不可点赞/评论（10003）
+    @Test
+    void offlinePostRejectsLikeAndComment() throws Exception {
+        Long authorPet = createPet(aliceToken, "旺财");
+        Long postId = createPost(aliceToken, authorPet, "你好", null, "PUBLIC");
+        Long actorPet = createPet(bobToken, "豆豆");
+
+        jdbcTemplate.update("UPDATE post SET status = 'OFFLINE' WHERE id = ?", postId);
+
+        mockMvc.perform(post("/api/posts/" + postId + "/like")
+                        .header("Authorization", "Bearer " + bobToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("petId", actorPet))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(10003));
+
+        mockMvc.perform(post("/api/posts/" + postId + "/comments")
+                        .header("Authorization", "Bearer " + bobToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("petId", actorPet, "content", "好看"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(10003));
+    }
+
     // 详情 liked/followed（当前宠物由 petId 传参；无 petId 时均为 false）
     @Test
     void detailExposesLikedAndFollowedForCurrentPet() throws Exception {

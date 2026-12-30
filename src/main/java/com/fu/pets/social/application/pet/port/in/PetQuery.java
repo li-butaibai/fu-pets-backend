@@ -2,6 +2,7 @@ package com.fu.pets.social.application.pet.port.in;
 
 import com.fu.pets.social.application.pet.PetAdminView;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,12 @@ public interface PetQuery {
      * Ids of the NORMAL pets of the given species, used by the hall species feed.
      */
     List<Long> findPetIdsBySpecies(String species);
+
+    /**
+     * Subset of {@code petIds} whose pet is NORMAL (OFFLINE / DELETED pets are excluded), used by
+     * feeds to hide posts authored by pets that are no longer publicly visible.
+     */
+    List<Long> filterNormalPetIds(Collection<Long> petIds);
 
     /**
      * Admin search / filter over pets (NORMAL and OFFLINE, DELETED excluded), private fields and

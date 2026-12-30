@@ -5,11 +5,10 @@ import org.springframework.http.HttpStatus;
 /**
  * Error codes for the social bounded context, aligned with the technical-design error-code table.
  * Distinct from identity's {@code ApiErrorCode} by design: social resources carry stable codes in
- * the 10001~70001 range.
+ * the 10002~70001 range (unauthenticated access is handled globally by identity's 40101).
  */
 public enum SocialErrorCode {
 
-    UNAUTHORIZED(10001, HttpStatus.UNAUTHORIZED, "未登录"),
     FORBIDDEN(10002, HttpStatus.FORBIDDEN, "无权限"),
     RESOURCE_NOT_FOUND(10003, HttpStatus.NOT_FOUND, "资源不存在"),
     BAD_REQUEST(10004, HttpStatus.BAD_REQUEST, "参数错误"),

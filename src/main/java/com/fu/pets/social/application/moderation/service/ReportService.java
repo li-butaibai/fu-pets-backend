@@ -53,8 +53,8 @@ public class ReportService implements ReportUseCase {
                 .orElseThrow(() -> new SocialException(SocialErrorCode.RESOURCE_NOT_FOUND));
         requireAdmin(adminId);
         ReportResolution resolution = ReportResolution.parse(resolutionRaw);
-        applyResolution(report, resolution);
         report.resolve(resolution);
+        applyResolution(report, resolution);
         return toView(reportRepository.update(report));
     }
 

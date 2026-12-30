@@ -285,6 +285,24 @@ class FollowApiTest {
                 .andExpect(jsonPath("$.code").value(10003));
     }
 
+    // 缺必填 @RequestParam / 畸形 JSON 统一映射为 400 + 10004（不再裸 400 / 50000）
+    @Test
+    void missingParamAndMalformedJsonReturnStableBadRequest() throws Exception {
+        Long bobPet = createPet(bobToken, "小咪", false);
+
+        mockMvc.perform(delete("/api/pets/" + bobPet + "/follow")
+                        .header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10004));
+
+        mockMvc.perform(post("/api/pets/" + bobPet + "/follow")
+                        .header("Authorization", "Bearer " + aliceToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10004));
+    }
+
     private Long follow(String token, Long followerPetId, Long targetPetId) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/pets/" + targetPetId + "/follow")
                         .header("Authorization", "Bearer " + token)

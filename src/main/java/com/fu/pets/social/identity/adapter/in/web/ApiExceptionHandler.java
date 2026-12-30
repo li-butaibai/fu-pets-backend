@@ -19,13 +19,16 @@ import com.fu.pets.social.identity.domain.UsernameConflictException;
 import com.fu.pets.social.identity.domain.UsernameImmutableException;
 import com.fu.pets.social.common.SocialErrorCode;
 import com.fu.pets.social.common.SocialException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -93,8 +96,25 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex,
+                                                                 HttpServletRequest request) {
+        if (request != null && request.getRequestURI().startsWith("/api/social/files")) {
+            return ResponseEntity.status(SocialErrorCode.IMAGE_TOO_LARGE.httpStatus())
+                    .body(ApiResponse.error(SocialErrorCode.IMAGE_TOO_LARGE.code(),
+                            SocialErrorCode.IMAGE_TOO_LARGE.defaultMessage()));
+        }
         return build(ApiErrorCode.VALIDATION_FAILED, "图片大小不能超过 2MB");
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
+        return build(SocialErrorCode.BAD_REQUEST,
+                "缺少必填参数 " + ex.getParameterName());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return build(SocialErrorCode.BAD_REQUEST, SocialErrorCode.BAD_REQUEST.defaultMessage());
     }
 
     @ExceptionHandler(UserNotFoundException.class)
@@ -166,6 +186,10 @@ public class ApiExceptionHandler {
     }
 
     private ResponseEntity<ApiResponse<Void>> build(ApiErrorCode error, String message) {
+        return ResponseEntity.status(error.httpStatus()).body(ApiResponse.error(error.code(), message));
+    }
+
+    private ResponseEntity<ApiResponse<Void>> build(SocialErrorCode error, String message) {
         return ResponseEntity.status(error.httpStatus()).body(ApiResponse.error(error.code(), message));
     }
 }

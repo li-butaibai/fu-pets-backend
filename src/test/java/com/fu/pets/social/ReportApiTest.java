@@ -225,6 +225,26 @@ class ReportApiTest {
                 .isEqualTo("ENABLED");
     }
 
+    // 已处理(RESOLVED)举报再 resolve（BAN）→ 10004 且无副作用（账号仍启用、宠物不下架）
+    @Test
+    void reResolveResolvedReportIsBadRequestWithoutSideEffects() throws Exception {
+        Long petId = createPet(ownerToken, "DOG", "旺财");
+        Long reportId = submitReport(reporterToken, "PET", petId, "违规");
+
+        mockMvc.perform(resolve(reportId, "IGNORE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("RESOLVED"));
+
+        mockMvc.perform(resolve(reportId, "BAN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10004));
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM user_account WHERE id = ?", String.class, OWNER_ID))
+                .isEqualTo("ENABLED");
+        assertThat(statusOf("pet", petId)).isEqualTo("NORMAL");
+    }
+
     // T10 — a non-admin cannot resolve a report (70001)
     @Test
     void nonAdminResolveReturns70001() throws Exception {
